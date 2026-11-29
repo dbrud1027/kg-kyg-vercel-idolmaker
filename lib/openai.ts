@@ -52,7 +52,7 @@ const PROFILE_INSTRUCTIONS = `
 - actName: 그룹이면 새로 지은 그룹명(한글), 솔로면 활동명. actNameEn: 영문 로고 표기(대문자).
 - stageName: 그룹 멤버 활동명(본명과 다르게, 2~3글자). 솔로면 actName 과 같게.
 - headlines: 연예 뉴스 속보 헤드라인 정확히 3개, 각 22자 이내. 데뷔·성적·미담·화제 장면 등 서로 다른 내용으로.
-- greeting: 공식 인사 구호 (25자 이내, 그룹이면 "둘! 셋!" 포함).
+- greeting: 공식 인사 구호 (25자 이내). 그룹이면 "둘! 셋!" 으로 시작, 솔로면 "둘! 셋!" 없이 혼자 하는 인사.
 - agency: 가상 소속사 이름.
 - concept.title: 컨셉 이름(8자 이내). concept.keywords: 컨셉 키워드 정확히 3개(각 6자 이내).
 - position.title: 예 "리더 · 메인댄서" (솔로면 "올라운더" 같은 강점). position.killingPart: 킬링파트 한 줄(18자 이내).
