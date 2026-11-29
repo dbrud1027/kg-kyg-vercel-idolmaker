@@ -348,14 +348,28 @@ function QuestionStep({
   return (
     <div className="flex flex-1 flex-col">
       <TopBar step={step} onBack={onBack} />
-      <div className="flex flex-1 flex-col px-5 pb-8 pt-4">
+      <div className="flex flex-1 flex-col px-5 pb-8 pt-6">
         <div className="animate-pop">
           <SparkLine inset={22} />
-          <p className="glow mt-4 text-center font-display text-[20px]">
-            {qNo} / {QUESTION_COUNT}
+          <div className="mt-1.5">
+            <SparkLine />
+          </div>
+          <p className="glow mt-7 text-center font-display text-[22px]">
+            {qNo}/{QUESTION_COUNT}
           </p>
-          <div className="relative mx-auto mt-3 h-[150px] w-[170px]">
-            <div className="absolute inset-x-2 bottom-1 h-8 rounded-[50%] bg-lilac/35 blur-lg" />
+          <h2 className="glow mt-3 whitespace-pre-line px-2 text-center font-display text-[25px] leading-snug">{title}</h2>
+          <div className="mt-7">
+            <SparkLine />
+          </div>
+          <div className="mt-1.5">
+            <SparkLine inset={22} />
+          </div>
+        </div>
+
+        {/* 질문 아래 빈 공간을 채우는 캐릭터 */}
+        <div className="flex flex-1 items-center justify-center py-3">
+          <div className="relative h-[150px] w-[170px]">
+            <div className="absolute inset-x-3 bottom-0 h-7 rounded-[50%] bg-lilac/35 blur-lg" />
             <Image
               src={image}
               alt=""
@@ -365,14 +379,8 @@ function QuestionStep({
               className="animate-floaty relative h-full w-full object-contain drop-shadow-[0_0_14px_rgba(201,180,255,0.6)]"
             />
           </div>
-          <h2 className="glow mt-3 whitespace-pre-line px-2 text-center font-display text-[24px] leading-snug">{title}</h2>
-          <div className="mt-5">
-            <SparkLine inset={22} />
-          </div>
         </div>
-
-        <div className="flex-1" />
-        <div className="mt-6 flex flex-col gap-2.5">
+        <div className="flex flex-col gap-2.5">
           {options.map((label, i) => (
             <button
               key={i}
@@ -417,14 +425,7 @@ function NameStep({
         }}
       >
         <SparkLine inset={22} />
-        <p className="glow mt-4 text-center font-display text-[20px]">LAST</p>
-        <Image
-          src="/q/q6.png"
-          alt=""
-          width={326}
-          height={360}
-          className="animate-floaty mx-auto mt-2 h-[120px] w-auto drop-shadow-[0_0_14px_rgba(201,180,255,0.6)]"
-        />
+        <p className="glow mt-6 text-center font-display text-[22px]">LAST</p>
         <h2 className="glow mt-3 text-center font-display text-[25px] leading-snug">
           데뷔 계약서에 사인할 시간!
           <br />
@@ -451,7 +452,15 @@ function NameStep({
           </span>
         </div>
 
-        <div className="flex-1" />
+        <div className="flex flex-1 items-center justify-center py-3">
+          <Image
+            src="/q/q6.png"
+            alt=""
+            width={326}
+            height={360}
+            className="animate-floaty h-[130px] w-auto drop-shadow-[0_0_14px_rgba(201,180,255,0.6)]"
+          />
+        </div>
         <button type="submit" disabled={!ok} className="cta mt-8 w-full rounded-full py-4 font-display text-xl">
           데뷔하기 🎤
         </button>

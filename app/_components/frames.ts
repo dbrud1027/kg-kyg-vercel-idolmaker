@@ -44,9 +44,9 @@ export function pickFrame(colorHex: string, concept: ConceptId): FrameId {
 
 /** 오버레이(800×1200) 안에서 사진이 놓일 자리 (좌우·상하 여백 %) */
 export const FRAME_INSET: Record<FrameId, { x: number; y: number }> = {
-  pink: { x: 14, y: 16 },
-  aqua: { x: 14, y: 12 },
-  lavender: { x: 14, y: 12 },
-  yellow: { x: 14, y: 12 },
-  black: { x: 14, y: 12 },
+  pink: { x: 12, y: 10 },
+  aqua: { x: 12, y: 10 },
+  lavender: { x: 12, y: 10 },
+  yellow: { x: 12, y: 10 },
+  black: { x: 12, y: 10 },
 };
