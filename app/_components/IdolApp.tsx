@@ -457,16 +457,19 @@ function NameStep({
         <p className="mt-2 text-center text-[13px] text-white/75">본명이나 닉네임을 적어 주세요. 활동명은 소속사가 지어 줄게요</p>
 
         <div className="relative mt-8 px-2">
-          <label className="block text-center text-[11px] font-bold tracking-[0.3em] text-lilac" htmlFor="name">
+          <label className="block text-center text-[11px] font-bold tracking-[0.3em] text-lilac" htmlFor="idol-name">
             ✦ SIGN HERE ✦
           </label>
           <input
-            id="name"
+            id="idol-name"
             value={name}
             onChange={(e) => onName(e.target.value.slice(0, 12))}
             placeholder="이름을 적어 주세요"
-            autoComplete="nickname"
-            className="glow mt-3 w-full bg-transparent pb-2 text-center font-display text-[30px] text-white caret-pink outline-none placeholder:text-white/30 placeholder:[text-shadow:none]"
+            autoComplete="off"
+            autoCorrect="off"
+            spellCheck={false}
+            name="idol-name"
+            className="name-input glow-soft mt-3 w-full bg-transparent pb-2 text-center font-display text-[30px] text-white caret-pink outline-none placeholder:text-white/30 placeholder:[text-shadow:none]"
           />
           <div className="h-[2px] w-full rounded-full bg-gradient-to-r from-transparent via-white to-transparent shadow-[0_0_10px_rgba(201,180,255,0.9)]" />
           <p className="mt-2 text-center text-xs text-white/55">{name.length}/12</p>

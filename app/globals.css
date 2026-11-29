@@ -311,14 +311,12 @@ body {
 /* 결과 이름: 팬덤 컬러 네온사인 */
 .glow-neon {
   color: #fff;
+  /* 글자는 또렷하게, 빛은 팬덤 컬러로 얇게 */
   text-shadow:
-    0 0 2px #fff,
-    0 0 6px #fff,
-    0 0 14px var(--neon, #c9b4ff),
-    0 0 28px var(--neon, #c9b4ff),
-    0 0 46px var(--neon, #9b6cff),
-    0 0 70px var(--neon, #9b6cff);
-  animation: neon-flicker 3.6s ease-in-out infinite;
+    0 2px 0 rgba(20, 12, 60, 0.55),
+    0 0 4px var(--neon, #c9b4ff),
+    0 0 12px var(--neon, #9b6cff);
+  animation: neon-flicker 4s ease-in-out infinite;
 }
 @keyframes neon-flicker {
   0%,
@@ -358,4 +356,19 @@ body {
   .chat-in {
     animation: none;
   }
+}
+
+/* 이름 입력란: 브라우저 자동완성으로 골라도 글자가 깨지지 않게 */
+.name-input:-webkit-autofill,
+.name-input:-webkit-autofill:hover,
+.name-input:-webkit-autofill:focus {
+  -webkit-text-fill-color: #fff;
+  caret-color: var(--pink);
+  box-shadow: 0 0 0 1000px transparent inset;
+  transition: background-color 99999s ease-in-out 0s;
+  font-family: var(--font-display);
+  font-size: 30px;
+}
+.name-input:autofill {
+  background: transparent;
 }
