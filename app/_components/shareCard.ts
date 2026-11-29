@@ -1,3 +1,4 @@
+import { FRAME_INSET, FRAME_SRC, type FrameId } from "./frames";
 import type { PublicProfile } from "./types";
 
 const W = 1080;
@@ -40,38 +41,15 @@ function drawCover(ctx: CanvasRenderingContext2D, img: HTMLImageElement, x: numb
   ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
 }
 
-function glowText(ctx: CanvasRenderingContext2D, text: string, x: number, y: number) {
-  ctx.save();
-  ctx.shadowColor = "rgba(170,130,255,0.95)";
-  ctx.shadowBlur = 28;
-  ctx.fillStyle = "#fff";
-  ctx.fillText(text, x, y);
-  ctx.shadowBlur = 8;
-  ctx.fillText(text, x, y);
-  ctx.restore();
-}
-
-function sparkLine(ctx: CanvasRenderingContext2D, y: number, inset: number) {
-  ctx.save();
-  ctx.strokeStyle = "rgba(255,255,255,0.85)";
-  ctx.lineWidth = 3;
-  ctx.shadowColor = "#fff";
-  ctx.shadowBlur = 10;
-  ctx.beginPath();
-  ctx.moveTo(inset + 30, y);
-  ctx.lineTo(W - inset - 30, y);
-  ctx.stroke();
-  ctx.fillStyle = "#fff";
-  ctx.font = "34px sans-serif";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText("✦", inset + 14, y);
-  ctx.fillText("✦", W - inset - 14, y);
-  ctx.restore();
-}
-
 /** 결과를 9:16 공유용 카드 이미지(PNG Blob)로 그려요 */
-export async function drawShareCard(profile: PublicProfile, image: string, name: string, solo: boolean): Promise<Blob> {
+/** 결과를 9:16 공유용 카드 이미지(PNG Blob)로 그려요. 결과 화면과 같은 폴꾸 데코를 사진 위에 얹어요. */
+export async function drawShareCard(
+  profile: PublicProfile,
+  image: string,
+  name: string,
+  solo: boolean,
+  frame: FrameId,
+): Promise<Blob> {
   await document.fonts.ready;
   const display = fontVar("--font-black-han", "sans-serif");
   const sans = fontVar("--font-noto", "sans-serif");
@@ -82,10 +60,11 @@ export async function drawShareCard(profile: PublicProfile, image: string, name:
   canvas.height = H;
   const ctx = canvas.getContext("2d")!;
 
-  const [bg, logo, photo] = await Promise.all([
+  const [bg, logo, photo, deco] = await Promise.all([
     loadImage("/stage-bg.jpg").catch(() => null),
     loadImage("/title-logo.png").catch(() => null),
     loadImage(image),
+    loadImage(FRAME_SRC[frame]).catch(() => null),
   ]);
 
   // 무대 배경
@@ -101,71 +80,74 @@ export async function drawShareCard(profile: PublicProfile, image: string, name:
 
   // 로고
   if (logo) {
-    const lw = 420;
+    const lw = 360;
     const lh = (logo.height / logo.width) * lw;
-    ctx.drawImage(logo, (W - lw) / 2, 34, lw, lh);
+    ctx.drawImage(logo, (W - lw) / 2, 26, lw, lh);
   }
 
-  // 사진 프레임 (2:3)
-  const pw = 760;
-  const ph = 1140;
-  const px = (W - pw) / 2;
-  const py = 330;
+  // 폴꾸 포토카드: 데코 영역(2:3) 안에 사진 자리
+  const dw = 940;
+  const dh = 1410;
+  const dx = (W - dw) / 2;
+  const dy = 236;
+  const inset = FRAME_INSET[frame];
+  const px = dx + (dw * inset.x) / 100;
+  const py = dy + (dh * inset.y) / 100;
+  const pw = dw - (dw * inset.x * 2) / 100;
+  const ph = dh - (dh * inset.y * 2) / 100;
+
+  // 사진 뒤 네온 + 흰 테두리
   ctx.save();
   ctx.shadowColor = color;
-  ctx.shadowBlur = 70;
-  roundRect(ctx, px - 14, py - 14, pw + 28, ph + 28, 36);
+  ctx.shadowBlur = 80;
+  roundRect(ctx, px - 10, py - 10, pw + 20, ph + 20, 30);
   ctx.fillStyle = "#fff";
   ctx.fill();
   ctx.restore();
   ctx.save();
-  roundRect(ctx, px, py, pw, ph, 26);
+  roundRect(ctx, px, py, pw, ph, 22);
   ctx.clip();
   drawCover(ctx, photo, px, py, pw, ph);
-  const g = ctx.createLinearGradient(0, py + ph - 320, 0, py + ph);
-  g.addColorStop(0, "rgba(0,0,0,0)");
-  g.addColorStop(1, "rgba(0,0,0,0.8)");
-  ctx.fillStyle = g;
-  ctx.fillRect(px, py + ph - 320, pw, 320);
   ctx.restore();
 
+  // 데코 스티커 오버레이
+  if (deco) {
+    ctx.save();
+    ctx.shadowColor = "rgba(0,0,0,0.4)";
+    ctx.shadowBlur = 10;
+    ctx.shadowOffsetY = 4;
+    ctx.drawImage(deco, dx, dy, dw, dh);
+    ctx.restore();
+  }
+
+  // 이름 (결과 화면처럼 사진 아래 네온 글씨)
   ctx.textBaseline = "middle";
-  ctx.textAlign = "left";
-  fitFont(ctx, profile.stageName, display, "400", 100, pw - 80);
-  glowText(ctx, profile.stageName, px + 40, py + ph - 120);
-  ctx.font = `700 36px ${sans}`;
-  ctx.fillStyle = "#fff";
-  ctx.fillText(`본명 ${name} · ${profile.position.title}`, px + 42, py + ph - 50);
-
-  // LIVE 배지
-  roundRect(ctx, px + pw - 150, py + 28, 120, 48, 10);
-  ctx.fillStyle = "#ef4444";
-  ctx.fill();
-  ctx.fillStyle = "#fff";
-  ctx.font = `900 28px ${sans}`;
   ctx.textAlign = "center";
-  ctx.fillText("● LIVE", px + pw - 90, py + 53);
-
-  // 그룹/활동명
-  sparkLine(ctx, 1530, 90);
-  ctx.textAlign = "center";
-  fitFont(ctx, profile.actNameEn, display, "400", 120, W - 160);
-  glowText(ctx, profile.actNameEn, W / 2, 1612);
+  fitFont(ctx, profile.stageName, display, "400", 104, W - 200);
+  ctx.save();
+  ctx.shadowColor = color;
+  ctx.shadowBlur = 22;
   ctx.fillStyle = "#fff";
-  const sub = solo ? `솔로 아티스트 ${profile.actName}` : `${profile.actName}의 ${profile.stageName}`;
-  fitFont(ctx, sub, sans, "900", 44, W - 180);
-  ctx.fillText(sub, W / 2, 1700);
-  sparkLine(ctx, 1760, 90);
+  ctx.fillText(profile.stageName, W / 2, dy + dh + 42);
+  ctx.shadowBlur = 6;
+  ctx.fillText(profile.stageName, W / 2, dy + dh + 42);
+  ctx.restore();
 
   ctx.font = `700 34px ${sans}`;
-  ctx.fillStyle = "rgba(255,255,255,0.85)";
-  const tag = `“${profile.headlines[0] ?? ""}”`;
-  fitFont(ctx, tag, sans, "700", 34, W - 200);
-  ctx.fillText(tag, W / 2, 1810);
+  ctx.fillStyle = "rgba(255,255,255,0.92)";
+  const sub = `${solo ? "솔로 아티스트" : profile.actNameEn} · ${profile.position.title}`;
+  fitFont(ctx, sub, sans, "700", 34, W - 180);
+  ctx.fillText(sub, W / 2, dy + dh + 122);
 
-  ctx.font = `400 32px ${display}`;
+  ctx.font = `700 30px ${sans}`;
+  ctx.fillStyle = "rgba(255,255,255,0.7)";
+  const tag = `“${profile.headlines[0] ?? ""}”`;
+  fitFont(ctx, tag, sans, "700", 30, W - 200);
+  ctx.fillText(tag, W / 2, dy + dh + 176);
+
+  ctx.font = `400 30px ${display}`;
   ctx.fillStyle = "#c9b4ff";
-  ctx.fillText(`나도 데뷔하기 👉 ${location.host}`, W / 2, 1872);
+  ctx.fillText(`나도 데뷔하기 👉 ${location.host}`, W / 2, H - 34);
 
   return new Promise((resolve, reject) =>
     canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("카드 생성 실패"))), "image/png"),

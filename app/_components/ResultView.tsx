@@ -194,7 +194,7 @@ export default function ResultView({
   const fileName = `idolmaker_${p.actNameEn.replace(/[^a-zA-Z0-9]/g, "") || "debut"}.png`;
 
   async function makeCard() {
-    return new File([await drawShareCard(p, image, name, solo)], fileName, { type: "image/png" });
+    return new File([await drawShareCard(p, image, name, solo, pickFrame(color, concept))], fileName, { type: "image/png" });
   }
 
   function download(file: File) {
