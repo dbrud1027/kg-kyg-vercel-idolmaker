@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Celebration from "./Celebration";
 import Discs from "./Discs";
 import RankChart from "./RankChart";
 import { drawShareCard } from "./shareCard";
@@ -257,6 +258,7 @@ export default function ResultView({
 
   return (
     <div className="flex flex-1 flex-col px-5 pb-14 pt-8">
+      <Celebration accent={color} />
       {/* 헤더 */}
       <div className="text-center animate-pop">
         <p className="inline-block rounded-full border border-white/60 bg-white/10 px-4 py-1 text-[13px] font-bold backdrop-blur">
