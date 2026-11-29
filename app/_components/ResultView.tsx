@@ -33,7 +33,7 @@ function NewsTicker({ items }: { items: string[] }) {
     return () => window.clearInterval(id);
   }, [items.length]);
   return (
-    <div className="mt-6 overflow-hidden rounded-full border border-white/50 bg-black/40 shadow-[0_0_16px_rgba(255,122,200,0.35)]">
+    <div className="mt-4 overflow-hidden rounded-full border border-white/50 bg-black/40 shadow-[0_0_16px_rgba(255,122,200,0.35)]">
       <div className="flex items-center gap-2 py-2 pl-2 pr-4">
         <span className="shrink-0 animate-pulse rounded-full bg-pink px-2 py-0.5 text-[10px] font-black">속보</span>
         <div className="relative h-5 min-w-0 flex-1 overflow-hidden">
@@ -95,10 +95,12 @@ function Toploader({
         <Sparkle className="animate-twinkle absolute -left-2 top-[46%] h-6 w-6" style={{ animationDelay: "-0.7s" }} />
         <Sparkle className="animate-twinkle absolute bottom-[6%] -right-1 h-6 w-6" color="var(--pink)" style={{ animationDelay: "-1.3s" }} />
       </div>
-      {/* 이름표 */}
-      <div className="relative z-10 mx-auto -mt-[8%] w-fit rounded-full border-2 border-white bg-gradient-to-r from-pink via-violet to-blue-soft px-5 py-1.5 text-center shadow-[0_0_18px_rgba(255,122,200,0.7)]">
-        <span className="glow font-display text-[22px] leading-none">{stageName}</span>
-        <span className="ml-2 text-[12px] font-bold text-white/90">{position}</span>
+      {/* 이름: 네온 텍스트 */}
+      <div className="relative z-10 -mt-[6%] text-center">
+        <p className="glow-neon font-display text-[44px] leading-none tracking-wide" style={{ ["--neon" as string]: color }}>
+          {stageName}
+        </p>
+        <p className="glow-soft mt-2 text-[14px] font-bold tracking-wide text-white/95">{position}</p>
       </div>
     </div>
   );
@@ -108,45 +110,63 @@ const AVATARS = [
   { emoji: "🐰", bg: "linear-gradient(135deg,#ffd3ea,#ff7ac8)" },
   { emoji: "🐻", bg: "linear-gradient(135deg,#fff0b3,#ffb86b)" },
   { emoji: "🐱", bg: "linear-gradient(135deg,#d6f7ff,#6f8cff)" },
+  { emoji: "🦊", bg: "linear-gradient(135deg,#ffe0c2,#ff9b6b)" },
+  { emoji: "🐶", bg: "linear-gradient(135deg,#e9e0ff,#9b6cff)" },
 ];
-const TIMES = ["방금", "2분 전", "7분 전"];
+const VISIBLE = 4;
 
-/** SNS 에 올라온 팬 반응처럼 */
+/** 실시간 팬 반응: 속보처럼 채팅이 하나씩 아래에서 올라와요 */
 function FanFeed({ comments }: { comments: { nickname: string; text: string }[] }) {
+  const [count, setCount] = useState(1);
+  useEffect(() => {
+    if (!comments.length) return;
+    const id = window.setInterval(() => setCount((c) => c + 1), 2200);
+    return () => window.clearInterval(id);
+  }, [comments.length]);
+  if (!comments.length) return null;
+
+  // 지금까지 올라온 메시지 중 최근 VISIBLE 개만 보여 줘요 (목록은 계속 순환)
+  const start = Math.max(0, count - VISIBLE);
+  const items = Array.from({ length: count - start }, (_, k) => {
+    const n = start + k;
+    return { n, c: comments[n % comments.length] };
+  });
+
   return (
-    <div className="flex flex-col gap-3.5">
-      {comments.map((c, i) => {
-        const right = i % 2 === 1;
-        const av = AVATARS[i % AVATARS.length];
-        return (
-          <div
-            key={i}
-            className={`animate-pop flex items-end gap-2 ${right ? "flex-row-reverse" : ""}`}
-            style={{ animationDelay: `${0.15 * i}s` }}
-          >
-            <span
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-white text-xl shadow-[0_0_10px_rgba(255,255,255,0.4)]"
-              style={{ background: av.bg }}
-              aria-hidden
-            >
-              {av.emoji}
-            </span>
-            <div className={`animate-floaty max-w-[78%] ${right ? "items-end text-right" : ""} flex flex-col`} style={{ animationDelay: `${-0.8 * i}s`, ["--r" as string]: "0deg" }}>
-              <p className="mb-1 px-1 text-[11px] font-bold text-white/60">
-                @{c.nickname} · {TIMES[i] ?? "방금"}
-              </p>
-              <div
-                className={`relative rounded-2xl px-3.5 py-2.5 text-left text-[14px] font-bold leading-snug text-ink shadow-[0_0_14px_rgba(201,180,255,0.5)] ${
-                  right ? "rounded-br-sm bg-lilac" : "rounded-bl-sm bg-white"
-                }`}
+    <div className="panel overflow-hidden px-3 pb-3 pt-2">
+      <div className="mb-2 flex items-center justify-between px-1">
+        <span className="flex items-center gap-1.5 text-[12px] font-bold text-white/80">
+          <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-red-500" /> LIVE 채팅
+        </span>
+        <span className="text-[11px] text-white/50">👀 {(12840 + count * 37).toLocaleString()}명 시청 중</span>
+      </div>
+      <div className="flex h-[300px] flex-col justify-end gap-2.5 overflow-hidden">
+        {items.map(({ n, c }) => {
+          const av = AVATARS[n % AVATARS.length];
+          const mine = n % 2 === 1;
+          return (
+            <div key={n} className={`chat-in flex items-end gap-2 ${mine ? "flex-row-reverse" : ""}`}>
+              <span
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-white text-lg shadow-[0_0_10px_rgba(255,255,255,0.35)]"
+                style={{ background: av.bg }}
+                aria-hidden
               >
-                {c.text}
+                {av.emoji}
+              </span>
+              <div className={`flex max-w-[78%] flex-col ${mine ? "items-end" : "items-start"}`}>
+                <p className="mb-0.5 px-1 text-[11px] font-bold text-white/60">@{c.nickname}</p>
+                <div
+                  className={`rounded-2xl px-3.5 py-2 text-left text-[14px] font-bold leading-snug text-ink shadow-[0_0_14px_rgba(201,180,255,0.45)] ${
+                    mine ? "rounded-br-sm bg-lilac" : "rounded-bl-sm bg-white"
+                  }`}
+                >
+                  {c.text}
+                </div>
               </div>
-              <p className="mt-1 px-1 text-[11px] text-white/55">♥ {[128, 342, 87][i] ?? 50} · 답글</p>
             </div>
-          </div>
-        );
-      })}
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -256,8 +276,8 @@ export default function ResultView({
         position={p.position.title}
       />
 
+      <p className="glow-soft mt-5 break-keep text-center text-[15px] font-bold italic text-white/90">“{p.greeting}”</p>
       <NewsTicker items={p.headlines} />
-      <p className="glow-soft mt-3 break-keep text-center text-[14px] font-bold italic text-white/90">“{p.greeting}”</p>
 
       <div className="mt-8 flex flex-col gap-9">
         {/* 프로필 */}
@@ -279,16 +299,15 @@ export default function ResultView({
           {/* 모에화 캐릭터 */}
           <div className="panel mt-2.5 flex items-center gap-4 overflow-hidden px-4 py-3">
             <div
-              className="relative flex h-28 w-28 shrink-0 items-center justify-center rounded-full border-2 border-white/80"
+              className="relative flex h-28 w-28 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-white/80"
               style={{ background: `radial-gradient(circle at 50% 45%, #ffffff 0%, ${color}88 70%, ${color} 100%)` }}
             >
               {moe ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={moe} alt={`${p.moe.name} 캐릭터`} className="animate-floaty h-[118%] w-[118%] max-w-none object-contain" style={{ ["--r" as string]: "0deg" }} />
+                <img src={moe} alt={`${p.moe.name} 캐릭터`} className="animate-floaty h-[86%] w-[86%] object-contain" style={{ ["--r" as string]: "0deg" }} />
               ) : (
                 <span className="text-[54px]">{p.moe.emoji}</span>
               )}
-              <Sparkle className="animate-twinkle absolute -right-1 top-1 h-6 w-6" color="var(--butter)" />
             </div>
             <div>
               <p className="text-[11px] font-bold text-lilac">모에화 캐릭터</p>

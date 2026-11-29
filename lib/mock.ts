@@ -39,6 +39,9 @@ export function mockProfile(name: string, solo: boolean): IdolProfile {
       { nickname: "하랑이밥줘", text: "눈 마주친 줄 알았는데 진짜였대… 오늘부터 1일 ㅠㅠ" },
       { nickname: "루프탈출불가", text: "직캠 무한반복 중 ㅋㅋㅋ 출근 못 함" },
       { nickname: "민트초코단", text: "엔딩 요정 표정 미쳤다 진짜 💫" },
+      { nickname: "새벽세시덕", text: "이 노래 무한 스밍 각이다 🎧" },
+      { nickname: "포카수집가", text: "포카 교환하실 분 구해요ㅠㅠ 하랑 최애" },
+      { nickname: "응원봉흔들어", text: "다음 콘서트 무조건 간다 🔥" },
     ],
     visual: { outfit: "", hairMakeup: "", pose: "", lightstick: "" },
   };

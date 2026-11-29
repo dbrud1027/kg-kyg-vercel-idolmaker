@@ -1,8 +1,9 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
-import { QUESTION_COUNT, QUESTIONS, type AnswerIndexes } from "@/lib/quiz";
+import Link from "next/link";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { DEFAULT_QUESTIONS, type AnswerIndexes, type Question } from "@/lib/quiz";
 import ResultView from "./ResultView";
 import { Mic, Sparkle } from "./Stickers";
 import type { DebutResult } from "./types";
@@ -16,7 +17,8 @@ type Screen =
   | { kind: "result"; result: DebutResult }
   | { kind: "error"; message: string };
 
-const TOTAL_STEPS = QUESTION_COUNT + 2; // 사진 + 질문 5개 + 이름
+/** 전체 단계 수 (사진 + 질문 n개 + 이름) */
+const StepsContext = createContext({ total: DEFAULT_QUESTIONS.length + 2, questions: DEFAULT_QUESTIONS.length });
 
 /** 사진을 긴 변 1024px JPEG 로 줄여요 (업로드 용량·속도) */
 async function resizePhoto(file: File): Promise<string> {
@@ -33,7 +35,18 @@ async function resizePhoto(file: File): Promise<string> {
 export default function IdolApp() {
   const [screen, setScreen] = useState<Screen>({ kind: "intro" });
   const [photo, setPhoto] = useState<string | null>(null);
-  const [answers, setAnswers] = useState<Partial<AnswerIndexes>>({});
+  const [answers, setAnswers] = useState<AnswerIndexes>({});
+  const [questions, setQuestions] = useState<Question[]>(DEFAULT_QUESTIONS);
+
+  // 관리자가 편집한 질문이 있으면 그것으로 바꿔요
+  useEffect(() => {
+    fetch("/api/quiz", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (Array.isArray(d?.questions) && d.questions.length) setQuestions(d.questions);
+      })
+      .catch(() => {});
+  }, []);
   const [name, setName] = useState("");
 
   const go = (s: Screen) => {
@@ -66,6 +79,7 @@ export default function IdolApp() {
   const long = screen.kind === "result";
 
   return (
+    <StepsContext.Provider value={{ total: questions.length + 2, questions: questions.length }}>
     <div className={`stage-bg flex flex-1 flex-col ${long ? "is-long" : ""}`}>
       {(() => {
         switch (screen.kind) {
@@ -81,7 +95,7 @@ export default function IdolApp() {
               />
             );
           case "question": {
-            const q = QUESTIONS[screen.index];
+            const q = questions[screen.index];
             return (
               <QuestionStep
                 key={q.id}
@@ -95,7 +109,7 @@ export default function IdolApp() {
                   setAnswers({ ...answers, [q.id]: idx });
                   window.setTimeout(
                     () =>
-                      go(screen.index + 1 < QUESTION_COUNT ? { kind: "question", index: screen.index + 1 } : { kind: "name" }),
+                      go(screen.index + 1 < questions.length ? { kind: "question", index: screen.index + 1 } : { kind: "name" }),
                     280,
                   );
                 }}
@@ -107,7 +121,7 @@ export default function IdolApp() {
               <NameStep
                 name={name}
                 onName={setName}
-                onBack={() => go({ kind: "question", index: QUESTION_COUNT - 1 })}
+                onBack={() => go({ kind: "question", index: questions.length - 1 })}
                 onSubmit={submit}
               />
             );
@@ -134,6 +148,7 @@ export default function IdolApp() {
         }
       })()}
     </div>
+    </StepsContext.Provider>
   );
 }
 
@@ -151,6 +166,7 @@ function SparkLine({ inset = 0 }: { inset?: number }) {
 }
 
 function TopBar({ step, onBack }: { step?: number; onBack?: () => void }) {
+  const { total } = useContext(StepsContext);
   return (
     <div className="sticky top-0 z-10 bg-gradient-to-b from-night/90 to-night/40 px-5 pb-3 pt-4 backdrop-blur-sm">
       <div className="flex items-center justify-between">
@@ -165,13 +181,13 @@ function TopBar({ step, onBack }: { step?: number; onBack?: () => void }) {
           <span />
         )}
         <span className="glow font-display text-base tracking-wide">IDOL MAKER</span>
-        <span className="w-10 text-right text-sm font-bold">{step ? `${step}/${TOTAL_STEPS}` : ""}</span>
+        <span className="w-10 text-right text-sm font-bold">{step ? `${step}/${total}` : ""}</span>
       </div>
       {step ? (
         <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/15">
           <div
             className="h-full rounded-full bg-gradient-to-r from-pink via-violet to-blue-soft shadow-[0_0_10px_rgba(255,122,200,0.9)] transition-[width] duration-500"
-            style={{ width: `${(step / TOTAL_STEPS) * 100}%` }}
+            style={{ width: `${(step / total) * 100}%` }}
           />
         </div>
       ) : null}
@@ -226,7 +242,10 @@ function Intro({ onStart }: { onStart: () => void }) {
       <button onClick={onStart} className="cta relative z-10 -mt-2 w-full rounded-full py-4 font-display text-[24px]">
         데뷔하러 가기
       </button>
-      <p className="relative mt-2.5 text-[12px] font-bold text-white/70">사진 1장 + 질문 5개 · 약 2분 소요</p>
+      <p className="relative mt-2.5 text-[12px] font-bold text-white/70">사진 1장 + 질문 몇 개 · 약 2분 소요</p>
+      <Link href="/admin" className="relative mt-4 text-[11px] font-bold text-white/35 underline-offset-2 hover:text-white/70 hover:underline">
+        관리자
+      </Link>
     </div>
   );
 }
@@ -345,6 +364,7 @@ function QuestionStep({
 }) {
   const [chosen, setChosen] = useState<number | undefined>(undefined);
   const qNo = step - 1;
+  const count = useContext(StepsContext).questions;
   return (
     <div className="flex flex-1 flex-col">
       <TopBar step={step} onBack={onBack} />
@@ -355,7 +375,7 @@ function QuestionStep({
             <SparkLine />
           </div>
           <p className="glow mt-7 text-center font-display text-[22px]">
-            {qNo}/{QUESTION_COUNT}
+            {qNo}/{count}
           </p>
           <h2 className="glow mt-3 whitespace-pre-line px-2 text-center font-display text-[25px] leading-snug">{title}</h2>
           <div className="mt-7">
@@ -368,6 +388,7 @@ function QuestionStep({
 
         {/* 질문 아래 빈 공간을 채우는 캐릭터 */}
         <div className="flex flex-1 items-center justify-center py-3">
+          {image && (
           <div className="relative h-[150px] w-[170px]">
             <div className="absolute inset-x-3 bottom-0 h-7 rounded-[50%] bg-lilac/35 blur-lg" />
             <Image
@@ -379,6 +400,7 @@ function QuestionStep({
               className="animate-floaty relative h-full w-full object-contain drop-shadow-[0_0_14px_rgba(201,180,255,0.6)]"
             />
           </div>
+          )}
         </div>
         <div className="flex flex-col gap-2.5">
           {options.map((label, i) => (
@@ -414,9 +436,10 @@ function NameStep({
   onSubmit: () => void;
 }) {
   const ok = name.trim().length > 0;
+  const { total } = useContext(StepsContext);
   return (
     <div className="flex flex-1 flex-col">
-      <TopBar step={TOTAL_STEPS} onBack={onBack} />
+      <TopBar step={total} onBack={onBack} />
       <form
         className="flex flex-1 flex-col px-6 pb-8 pt-6 animate-pop"
         onSubmit={(e) => {
@@ -433,23 +456,20 @@ function NameStep({
         </h2>
         <p className="mt-2 text-center text-[13px] text-white/75">본명이나 닉네임을 적어 주세요. 활동명은 소속사가 지어 줄게요</p>
 
-        <div className="relative mt-5 rounded-2xl border border-white/60 bg-white/95 p-5 text-ink shadow-[0_0_30px_rgba(155,108,255,0.6)]">
-          <p className="text-[11px] font-bold tracking-[0.3em] text-ink/45">EXCLUSIVE CONTRACT</p>
-          <label className="mt-3 block text-sm font-bold" htmlFor="name">
-            성명 (서명)
+        <div className="relative mt-8 px-2">
+          <label className="block text-center text-[11px] font-bold tracking-[0.3em] text-lilac" htmlFor="name">
+            ✦ SIGN HERE ✦
           </label>
           <input
             id="name"
             value={name}
             onChange={(e) => onName(e.target.value.slice(0, 12))}
-            placeholder="예) 김하늘"
+            placeholder="이름을 적어 주세요"
             autoComplete="nickname"
-            className="mt-2 w-full border-b-2 border-ink bg-transparent pb-2 font-display text-[28px] outline-none placeholder:text-ink/25"
+            className="glow mt-3 w-full bg-transparent pb-2 text-center font-display text-[30px] text-white caret-pink outline-none placeholder:text-white/30 placeholder:[text-shadow:none]"
           />
-          <p className="mt-2 text-right text-xs text-ink/50">{name.length}/12</p>
-          <span className="absolute -right-2 -top-3 rotate-12 rounded-md bg-pink px-2 py-1 text-[11px] font-black text-white shadow">
-            SIGN HERE
-          </span>
+          <div className="h-[2px] w-full rounded-full bg-gradient-to-r from-transparent via-white to-transparent shadow-[0_0_10px_rgba(201,180,255,0.9)]" />
+          <p className="mt-2 text-center text-xs text-white/55">{name.length}/12</p>
         </div>
 
         <div className="flex flex-1 items-center justify-center py-3">

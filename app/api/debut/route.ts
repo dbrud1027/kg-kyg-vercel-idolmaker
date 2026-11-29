@@ -9,6 +9,9 @@ import {
 } from "@/lib/openai";
 import { resolveAnswers } from "@/lib/quiz";
 import { checkRateLimit } from "@/lib/rateLimit";
+import { getQuestions, recordResult } from "@/lib/store";
+import type { IdolProfile } from "@/lib/profile";
+import type { ResolvedAnswers } from "@/lib/quiz";
 
 // 이미지 생성은 1~2분 걸릴 수 있어요.
 export const maxDuration = 300;
@@ -32,12 +35,13 @@ export async function POST(req: Request) {
     const name = typeof body?.name === "string" ? body.name.trim().slice(0, 20) : "";
     if (!name) throw new UserFacingError("이름을 입력해 주세요.");
 
-    const answers = resolveAnswers(body?.answers);
-    if (!answers) throw new UserFacingError("답변이 올바르지 않아요. 처음부터 다시 해 주세요.");
+    const answers = resolveAnswers(await getQuestions(), body?.answers);
+    if (!answers) throw new UserFacingError("질문이 바뀌었거나 답변이 올바르지 않아요. 처음부터 다시 해 주세요.");
 
     // 로컬 화면 확인용: 업로드한 사진을 그대로 결과 이미지로 보여 줘요.
     if (process.env.MOCK_DEBUT === "1" && process.env.NODE_ENV !== "production") {
       await new Promise((r) => setTimeout(r, 2500));
+      await recordResult(toRecord(name, answers, mockProfile(name, answers.debut.id === "solo")));
       return Response.json({
         profile: mockProfile(name, answers.debut.id === "solo"),
         image: photo,
@@ -64,6 +68,8 @@ export async function POST(req: Request) {
       generateMoe(profile),
     ]);
 
+    await recordResult(toRecord(name, answers, profile));
+
     // 이미지 프롬프트용 필드는 응답에서 빼요.
     const { visual: _visual, ...publicProfile } = profile;
     void _visual;
@@ -77,4 +83,26 @@ export async function POST(req: Request) {
       { status: 500 },
     );
   }
+}
+
+/** 관리자 통계용 기록 (사진·이미지는 저장하지 않아요) */
+function toRecord(name: string, answers: ResolvedAnswers, p: IdolProfile) {
+  return {
+    at: Date.now(),
+    name,
+    subject: p.subject,
+    debut: answers.debut.id,
+    concept: answers.concept.id,
+    position: answers.position.id,
+    personality: answers.personality.id,
+    stage: answers.stage.id,
+    actName: p.actName,
+    actNameEn: p.actNameEn,
+    stageName: p.stageName,
+    positionTitle: p.position.title,
+    conceptTitle: p.concept.title,
+    fandomName: p.fandom.name,
+    colorHex: p.fandom.colorHex,
+    extras: answers.extras.map((e) => ({ question: e.question, answer: e.answer })),
+  };
 }

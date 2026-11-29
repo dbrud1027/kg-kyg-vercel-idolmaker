@@ -70,3 +70,19 @@
 ## 기술 스택
 
 Next.js 16 (App Router) · TypeScript · Tailwind CSS 4 · OpenAI Responses API + Images API
+
+## 관리자 페이지 (`/admin`)
+
+첫 화면 아래 **관리자** 링크 → 비밀번호 입력 → 통계 / 질문 관리.
+
+- **통계**: 전체·오늘 데뷔 수, 그룹:솔로, 컨셉·포지션·성격·데뷔 무대 분포, 데뷔 기록 표(이름·결과·팬덤 등, 검색·CSV 내려받기·전체 삭제). 사진과 생성 이미지는 저장하지 않아요.
+- **질문 관리**: 질문·답변 문구 편집, 답변별 연결 설정 선택, 캐릭터 그림 선택, 순서 변경, 답변 추가/삭제(2~4개), 추가 질문 만들기(최대 12개), 기본 질문으로 되돌리기.
+  - 핵심 질문 5개(데뷔 형태·컨셉·포지션·성격·데뷔 무대)는 결과의 뼈대라 지울 수 없어요.
+  - 추가 질문의 답변 '의미'는 AI가 프로필을 만들 때 참고해요.
+
+필요한 설정 (Vercel → Settings → Environment Variables / Storage):
+
+| 이름 | 설명 |
+| --- | --- |
+| `ADMIN_PASSWORD` | 관리자 비밀번호 |
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Storage 에서 Upstash Redis 를 연결하면 자동으로 들어와요 |

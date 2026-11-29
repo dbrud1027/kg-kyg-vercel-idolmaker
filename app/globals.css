@@ -307,3 +307,55 @@ body {
     animation: none;
   }
 }
+
+/* 결과 이름: 팬덤 컬러 네온사인 */
+.glow-neon {
+  color: #fff;
+  text-shadow:
+    0 0 2px #fff,
+    0 0 6px #fff,
+    0 0 14px var(--neon, #c9b4ff),
+    0 0 28px var(--neon, #c9b4ff),
+    0 0 46px var(--neon, #9b6cff),
+    0 0 70px var(--neon, #9b6cff);
+  animation: neon-flicker 3.6s ease-in-out infinite;
+}
+@keyframes neon-flicker {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  46% {
+    opacity: 1;
+  }
+  48% {
+    opacity: 0.75;
+  }
+  50% {
+    opacity: 1;
+  }
+  52% {
+    opacity: 0.85;
+  }
+}
+
+/* 팬 반응 채팅: 아래에서 올라오며 등장 */
+@keyframes chat-in {
+  0% {
+    transform: translateY(24px) scale(0.96);
+    opacity: 0;
+  }
+  100% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+.chat-in {
+  animation: chat-in 0.45s ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .glow-neon,
+  .chat-in {
+    animation: none;
+  }
+}
