@@ -19,6 +19,8 @@ export type Answers = Record<QuestionId, string>;
 export type Question = {
   id: QuestionId;
   title: string;
+  /** 문항 가운데 캐릭터 그림 */
+  image: string;
   options: Option[];
 };
 
@@ -26,22 +28,23 @@ export const QUESTIONS: Question[] = [
   {
     id: "debut",
     title: "어려운 과제가 주어졌다.\n나는 어떻게 해결할까?",
+    image: "/q/q1.png",
     options: [
       {
         id: "group",
-        label: "여럿이 머리를 맞대야 답이 나오지! 같이 헤쳐 나가는 게 좋아",
+        label: "다 같이 머리 맞대고 헤쳐 나가는 게 좋아",
         meaning: "그룹 아이돌 (함께할 때 빛나는 타입)",
         en: "a member of a K-pop idol group",
       },
       {
         id: "group",
-        label: "역할을 나눠서 각자 잘하는 걸 맡으면 최고의 결과가 나와",
+        label: "역할을 나눠서 각자 잘하는 걸 맡을래",
         meaning: "그룹 아이돌 (팀워크형)",
         en: "a member of a K-pop idol group",
       },
       {
         id: "solo",
-        label: "혼자 집중해야 속도도 나고 결과도 내 스타일대로 나와",
+        label: "혼자 집중해야 속도도 결과도 좋아",
         meaning: "솔로 아티스트 (혼자 무대를 채우는 타입)",
         en: "a K-pop solo artist",
       },
@@ -56,6 +59,7 @@ export const QUESTIONS: Question[] = [
   {
     id: "concept",
     title: "갑자기 생긴 3일의 휴가!\n가장 끌리는 여행지는?",
+    image: "/q/q2.png",
     options: [
       {
         id: "teen",
@@ -81,27 +85,16 @@ export const QUESTIONS: Question[] = [
         meaning: "다크 카리스마 컨셉",
         en: "dark charismatic concept: black leather and harness details, silver chains, smoky makeup, dramatic red and black lighting",
       },
-      {
-        id: "crush",
-        label: "음악이 쾅쾅 울리는 스트릿 페스티벌",
-        meaning: "걸크러시·힙합 컨셉",
-        en: "confident hip-hop street concept: oversized streetwear and cargo pieces, layered chains, bold neon graffiti stage",
-      },
-      {
-        id: "dreamy",
-        label: "별이 쏟아지는 사막 캠핑",
-        meaning: "몽환 판타지 컨셉",
-        en: "dreamy fantasy concept: ethereal sheer and pearl-embellished outfits, soft lavender and silver palette, starlight and mist on stage",
-      },
     ],
   },
   {
     id: "position",
     title: "친구들이랑 노래방에 갔다.\n나는 주로?",
+    image: "/q/q3.png",
     options: [
       {
         id: "leader",
-        label: "방 잡고 시간 체크하고, 다들 한 곡씩 부르게 챙긴다",
+        label: "방 잡고 다들 한 곡씩 부르게 챙긴다",
         meaning: "리더 (솔로라면 무대를 직접 이끄는 올라운더)",
         en: "the leader",
         enSolo: "an all-rounder who leads every part of their own stage",
@@ -121,20 +114,6 @@ export const QUESTIONS: Question[] = [
         enSolo: "a performance-focused dancer",
       },
       {
-        id: "rapper",
-        label: "빠른 랩 파트를 기가 막히게 소화한다",
-        meaning: "메인래퍼",
-        en: "the main rapper",
-        enSolo: "a rapper and self-producer",
-      },
-      {
-        id: "visual",
-        label: "노래는 몰라도 사진은 내가 제일 잘 나온다",
-        meaning: "비주얼·센터",
-        en: "the visual and center",
-        enSolo: "a visual-centric artist",
-      },
-      {
         id: "maknae",
         label: "탬버린 흔들며 분위기 띄우는 귀염둥이",
         meaning: "막내 (솔로라면 사랑스러운 매력 담당)",
@@ -146,6 +125,7 @@ export const QUESTIONS: Question[] = [
   {
     id: "personality",
     title: "단톡방에 메시지가 300개 쌓였다.\n나는?",
+    image: "/q/q4.png",
     options: [
       {
         id: "bright",
@@ -171,17 +151,12 @@ export const QUESTIONS: Question[] = [
         meaning: "엉뚱한 4차원",
         en: "quirky, unpredictable free spirit",
       },
-      {
-        id: "caring",
-        label: "누가 아프다는 말에 바로 약 챙겨 줄 사람 찾는다",
-        meaning: "다정하게 모두를 챙기는 타입",
-        en: "warm, caring person who looks after everyone",
-      },
     ],
   },
   {
     id: "stage",
     title: "생각만 해도\n가장 가슴 뛰는 순간은?",
+    image: "/q/q5.png",
     options: [
       {
         id: "stadium",

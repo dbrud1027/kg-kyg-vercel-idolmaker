@@ -3,6 +3,7 @@ import {
   buildImagePrompt,
   generateIdolImage,
   generateLightstick,
+  generateMoe,
   generateProfile,
   UserFacingError,
 } from "@/lib/openai";
@@ -41,6 +42,7 @@ export async function POST(req: Request) {
         profile: mockProfile(name, answers.debut.id === "solo"),
         image: photo,
         lightstick: null,
+        moe: null,
         concept: answers.concept.id,
         solo: answers.debut.id === "solo",
       });
@@ -55,16 +57,17 @@ export async function POST(req: Request) {
     if (profile.subject === "none")
       throw new UserFacingError("사진에서 얼굴을 찾지 못했어요. 사람이나 동물의 얼굴이 잘 보이는 사진으로 다시 올려 주세요!");
 
-    // 무대 사진과 응원봉 이미지를 동시에 만들어요. (응원봉은 실패해도 괜찮아요)
-    const [image, lightstick] = await Promise.all([
+    // 무대 사진·응원봉·모에화 캐릭터를 동시에 만들어요. (응원봉·모에화는 실패해도 괜찮아요)
+    const [image, lightstick, moe] = await Promise.all([
       generateIdolImage(buildImagePrompt(input, profile), photo),
       generateLightstick(profile),
+      generateMoe(profile),
     ]);
 
     // 이미지 프롬프트용 필드는 응답에서 빼요.
     const { visual: _visual, ...publicProfile } = profile;
     void _visual;
-    return Response.json({ profile: publicProfile, image, lightstick, concept: answers.concept.id, solo: answers.debut.id === "solo" });
+    return Response.json({ profile: publicProfile, image, lightstick, moe, concept: answers.concept.id, solo: answers.debut.id === "solo" });
   } catch (err) {
     if (err instanceof UserFacingError)
       return Response.json({ error: err.message }, { status: err.status });

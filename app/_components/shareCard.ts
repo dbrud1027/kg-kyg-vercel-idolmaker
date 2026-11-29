@@ -159,7 +159,7 @@ export async function drawShareCard(profile: PublicProfile, image: string, name:
 
   ctx.font = `700 34px ${sans}`;
   ctx.fillStyle = "rgba(255,255,255,0.85)";
-  const tag = `“${profile.tagline}”`;
+  const tag = `“${profile.headlines[0] ?? ""}”`;
   fitFont(ctx, tag, sans, "700", 34, W - 200);
   ctx.fillText(tag, W / 2, 1810);
 

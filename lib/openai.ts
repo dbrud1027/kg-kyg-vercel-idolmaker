@@ -51,20 +51,20 @@ const PROFILE_INSTRUCTIONS = `
   동물이면 그 동물이 진짜 아이돌로 데뷔했다는 설정으로 귀엽게 쓴다.
 - actName: 그룹이면 새로 지은 그룹명(한글), 솔로면 활동명. actNameEn: 영문 로고 표기(대문자).
 - stageName: 그룹 멤버 활동명(본명과 다르게, 2~3글자). 솔로면 actName 과 같게.
-- tagline: 데뷔 기사 헤드라인 (20자 이내).
+- headlines: 연예 뉴스 속보 헤드라인 정확히 3개, 각 22자 이내. 데뷔·성적·미담·화제 장면 등 서로 다른 내용으로.
 - greeting: 공식 인사 구호 (25자 이내, 그룹이면 "둘! 셋!" 포함).
 - agency: 가상 소속사 이름.
 - concept.title: 컨셉 이름(8자 이내). concept.keywords: 컨셉 키워드 정확히 3개(각 6자 이내).
 - position.title: 예 "리더 · 메인댄서" (솔로면 "올라운더" 같은 강점). position.killingPart: 킬링파트 한 줄(18자 이내).
-- moe: 어울리는 동물/사물 모에화. emoji 1개 + name(예: "말랑 토깽이", 8자 이내).
+- moe: 성격·분위기에 어울리는 동물 모에화 캐릭터. emoji 1개 + name(예: "말랑 토깽이", 8자 이내).
+  moe.look(영어): 캐릭터 이미지용 묘사 — 동물 종류, 털 색(팬덤 컬러를 포인트로), 작은 소품 1개(예: "a white bunny with a mint ribbon holding a tiny microphone").
 - personality: 성격 키워드 정확히 3개(각 6자 이내, # 없이).
-- charmPoints: 입덕 포인트 정확히 3개, 각 18자 이내의 구체적인 장면 (예: "엔딩 요정 때 터진 웃음").
+- charmPoints: 입덕 포인트 정확히 3개. text 는 18자 이내의 구체적인 장면(예: "엔딩 요정 때 터진 웃음"), emoji 는 그 장면을 나타내는 이모지 1개.
 - songs: 최근 발매곡 정확히 3개. kind 는 "타이틀곡", "수록곡", "선공개곡", "OST" 중. desc 는 장르·포인트 안무 한 문장(35자 이내).
 - ranking.chartName: 가상 음원차트 이름. ranking.weekly: 데뷔 후 8주 주간 순위 정확히 8개(1~100 정수, 점점 오르는 흐름, 최고 순위는 1~10위).
   ranking.stats: 성적 정확히 3개, label 6자 이내(예: "음방 1위"), value 짧게(예: "3관왕", "2,800만 뷰").
-- rival: 가상 라이벌 이름과 라이벌 구도 한 줄(line, 22자 이내, 훈훈하게).
-- fandom: 팬덤명, 공식 컬러 이름과 #RRGGBB(컨셉과 어울리게), lightstick: 응원봉 모양 한 줄(20자 이내).
-- fanComment: 팬 커뮤니티 베스트 댓글 (30자 이내).
+- fandom: 팬덤명, 공식 컬러 이름과 #RRGGBB(컨셉과 어울리게, 흰색·검정 같은 무채색은 피함), lightstick: 응원봉 모양 한 줄(20자 이내).
+- fanComments: SNS에 올라온 팬 반응 정확히 3개. nickname 은 익명 팬 닉네임(예: "하랑이밥줘", 8자 이내), text 는 실제 SNS 글처럼 생생하게(30자 이내, ㅠㅠ·ㅋㅋ·이모지 자유). 서로 다른 말투로.
 - visual(영어, 이미지 생성용): 컨셉·무대에 맞춰 구체적으로.
   outfit: 무대 의상(소재·색·액세서리). hairMakeup: 헤어·메이크업(동물이면 털 손질·작은 액세서리).
   pose: 무대 위 자세와 표정, 얼굴이 정면에 가깝게 잘 보이게.
@@ -103,6 +103,8 @@ export async function generateProfile({ name, photo, answers }: DebutInput): Pro
   const p = JSON.parse(res.output_text) as IdolProfile;
   if (!/^#[0-9a-fA-F]{6}$/.test(p.fandom.colorHex)) p.fandom.colorHex = "#9B8CFF";
   p.charmPoints = p.charmPoints.slice(0, 3);
+  p.headlines = p.headlines.slice(0, 3);
+  p.fanComments = p.fanComments.slice(0, 3);
   p.songs = p.songs.slice(0, 3);
   p.personality = p.personality.slice(0, 3);
   p.concept.keywords = p.concept.keywords.slice(0, 3);
@@ -183,6 +185,27 @@ export async function generateLightstick(profile: IdolProfile): Promise<string |
     return b64 ? `data:image/webp;base64,${b64}` : null;
   } catch (err) {
     console.error("[lightstick]", err);
+    return null;
+  }
+}
+
+/** 모에화 캐릭터 이미지 (심플한 2D 콩눈 동물, 투명 배경). 실패하면 null. */
+export async function generateMoe(profile: IdolProfile): Promise<string | null> {
+  try {
+    const res = await getClient().images.generate({
+      model: IMAGE_MODEL,
+      prompt: `A simple, cute 2D character sticker: ${profile.moe.look}. Chibi proportions with a big round head, tiny body, small bean-shaped solid black dot eyes, soft pink blush, tiny mouth. Flat pastel colors with ${profile.fandom.colorName} (${profile.fandom.colorHex}) as the accent color, clean thick dark outline, minimal details, hand-drawn doodle feel. Single character, centered, full body, front-facing. Transparent background, no text.`,
+      size: "1024x1024",
+      quality: "low",
+      background: "transparent",
+      output_format: "webp",
+      output_compression: 85,
+      n: 1,
+    });
+    const b64 = res.data?.[0]?.b64_json;
+    return b64 ? `data:image/webp;base64,${b64}` : null;
+  } catch (err) {
+    console.error("[moe]", err);
     return null;
   }
 }

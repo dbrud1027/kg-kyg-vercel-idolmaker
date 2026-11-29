@@ -6,14 +6,16 @@ export type IdolProfile = {
   actNameEn: string;
   /** 그룹 멤버 활동명, 솔로면 actName 과 같게 */
   stageName: string;
-  tagline: string;
+  /** 속보 헤드라인 3개 (돌아가며 보여 줘요) */
+  headlines: string[];
   greeting: string;
   agency: string;
   concept: { title: string; keywords: string[] };
   position: { title: string; killingPart: string };
-  moe: { emoji: string; name: string };
+  /** look: 모에화 캐릭터 이미지용 영어 설명 */
+  moe: { emoji: string; name: string; look: string };
   personality: string[];
-  charmPoints: string[];
+  charmPoints: { emoji: string; text: string }[];
   songs: { title: string; kind: string; desc: string }[];
   ranking: {
     chartName: string;
@@ -21,9 +23,8 @@ export type IdolProfile = {
     weekly: number[];
     stats: { label: string; value: string }[];
   };
-  rival: { name: string; line: string };
   fandom: { name: string; colorName: string; colorHex: string; lightstick: string };
-  fanComment: string;
+  fanComments: { nickname: string; text: string }[];
   /** 이미지 프롬프트용 (영어) */
   visual: { outfit: string; hairMakeup: string; pose: string; lightstick: string };
 };
@@ -42,22 +43,21 @@ export const PROFILE_SCHEMA = obj({
   actName: str,
   actNameEn: str,
   stageName: str,
-  tagline: str,
+  headlines: strArr,
   greeting: str,
   agency: str,
   concept: obj({ title: str, keywords: strArr }),
   position: obj({ title: str, killingPart: str }),
-  moe: obj({ emoji: str, name: str }),
+  moe: obj({ emoji: str, name: str, look: str }),
   personality: strArr,
-  charmPoints: strArr,
+  charmPoints: { type: "array", items: obj({ emoji: str, text: str }) },
   songs: { type: "array", items: obj({ title: str, kind: str, desc: str }) },
   ranking: obj({
     chartName: str,
     weekly: { type: "array", items: { type: "integer" } },
     stats: { type: "array", items: obj({ label: str, value: str }) },
   }),
-  rival: obj({ name: str, line: str }),
   fandom: obj({ name: str, colorName: str, colorHex: str, lightstick: str }),
-  fanComment: str,
+  fanComments: { type: "array", items: obj({ nickname: str, text: str }) },
   visual: obj({ outfit: str, hairMakeup: str, pose: str, lightstick: str }),
 });

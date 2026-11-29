@@ -5,6 +5,9 @@ import type { ConceptId } from "./types";
 
 type Song = { title: string; kind: string; desc: string };
 
+/** 곡별 색 변화 (색상 회전 각도) */
+const HUES = [0, 75, 200];
+
 /** 컨셉별 음반 모양 (SVG). accent = 팬덤 공식 컬러 */
 function Disc({ concept, accent, index }: { concept: ConceptId; accent: string; index: number }) {
   const id = `d${index}`;
@@ -90,9 +93,9 @@ function Disc({ concept, accent, index }: { concept: ConceptId; accent: string; 
     case "dark":
       return (
         <svg viewBox="0 0 100 100" className="h-full w-full">
-          <circle cx="50" cy="50" r="47" fill="#0b0b10" stroke="#55556a" strokeWidth="1" />
+          <circle cx="50" cy="50" r="47" fill={["#0b0b10", "#4a0b1c", "#1d1250"][index % 3]} stroke="#8a8aa0" strokeWidth="1" />
           {[43, 39, 35, 31, 27, 23].map((r) => (
-            <circle key={r} cx="50" cy="50" r={r} fill="none" stroke="#2a2a36" strokeWidth="0.8" />
+            <circle key={r} cx="50" cy="50" r={r} fill="none" stroke="#ffffff" strokeOpacity="0.12" strokeWidth="0.8" />
           ))}
           <path d="M20 30 A35 35 0 0 1 42 16" stroke="#fff" strokeOpacity="0.35" strokeWidth="3" fill="none" strokeLinecap="round" />
           <circle cx="50" cy="50" r="15" fill="#b3122e" />
@@ -105,7 +108,7 @@ function Disc({ concept, accent, index }: { concept: ConceptId; accent: string; 
     case "crush":
       return (
         <svg viewBox="0 0 100 100" className="h-full w-full">
-          <rect x="4" y="20" width="92" height="60" rx="7" fill="#1c1c26" stroke="#fff" strokeWidth="1.5" />
+          <rect x="4" y="20" width="92" height="60" rx="7" fill={["#1c1c26", "#2b1d4f", "#3a1620"][index % 3]} stroke="#fff" strokeWidth="1.5" />
           <rect x="12" y="27" width="76" height="30" rx="4" fill={accent} />
           <rect x="12" y="27" width="76" height="9" rx="2" fill="#ffe873" />
           <rect x="24" y="40" width="52" height="14" rx="7" fill="#1c1c26" />
@@ -164,8 +167,11 @@ export default function Discs({ songs, concept, accent }: { songs: Song[]; conce
               onClick={() => setOpen((v) => (v === i ? null : i))}
               className="group relative aspect-square w-full max-w-[104px] drop-shadow-[0_0_12px_rgba(160,130,255,0.55)] transition-transform hover:-translate-y-1"
             >
-              <span className={`block h-full w-full ${concept === "crush" ? "" : "group-hover:animate-spin-slow"}`}>
-                <Disc concept={concept} accent={accent} index={i} />
+              {/* 같은 컨셉이라도 곡마다 음반 색이 달라요 */}
+              <span className="block h-full w-full" style={concept === "dark" || concept === "crush" ? undefined : { filter: `hue-rotate(${HUES[i % HUES.length]}deg) saturate(${i ? 1.15 : 1})` }}>
+                <span className={`block h-full w-full ${concept === "crush" ? "" : "group-hover:animate-spin-slow"}`}>
+                  <Disc concept={concept} accent={accent} index={i} />
+                </span>
               </span>
               {i === 0 && (
                 <span className="absolute -right-1 -top-1 rounded-full bg-pink px-1.5 py-0.5 text-[10px] font-black text-white shadow">

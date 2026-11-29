@@ -248,3 +248,62 @@ body {
     animation: none;
   }
 }
+
+/* 탑로더: 투명 플라스틱 케이스 + 홀로그램 테두리 */
+.toploader {
+  background:
+    linear-gradient(rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.06)) padding-box,
+    linear-gradient(135deg, #ffffff, #ffd6f1, #c9b4ff, #9fe8ff, #fff6b0, #ffffff) border-box;
+  border: 3px solid transparent;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.35) inset,
+    0 0 24px rgba(255, 255, 255, 0.35);
+}
+/* 큐빅(라인스톤) 점선 테두리 */
+.rhinestones {
+  border: 3px dotted rgba(255, 255, 255, 0.95);
+  filter: drop-shadow(0 0 3px #fff) drop-shadow(0 0 6px rgba(255, 182, 230, 0.9));
+}
+@keyframes holo {
+  0% {
+    transform: translateX(-120%) skewX(-18deg);
+  }
+  60%,
+  100% {
+    transform: translateX(220%) skewX(-18deg);
+  }
+}
+.holo-sheen::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 40%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), rgba(201, 180, 255, 0.25), transparent);
+  mix-blend-mode: screen;
+  animation: holo 4.5s ease-in-out infinite;
+}
+
+/* 속보 티커: 아래에서 위로 올라오며 바뀜 */
+@keyframes ticker-in {
+  0% {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+  100% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+.ticker-in {
+  animation: ticker-in 0.45s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .holo-sheen::after,
+  .ticker-in {
+    animation: none;
+  }
+}

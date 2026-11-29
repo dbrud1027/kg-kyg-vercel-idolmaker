@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Discs from "./Discs";
 import RankChart from "./RankChart";
 import { drawShareCard } from "./shareCard";
-import { Lightstick, Sparkle } from "./Stickers";
+import { Heart, Lightstick, Sparkle, Star } from "./Stickers";
 import type { DebutResult } from "./types";
 
 /** ✦ ─── 제목 ─── ✦ 무대 느낌 섹션 제목 */
@@ -23,6 +23,127 @@ export function StageTitle({ en, ko }: { en: string; ko: string }) {
   );
 }
 
+/** 몇 초마다 다음 속보로 넘어가는 뉴스 티커 */
+function NewsTicker({ items }: { items: string[] }) {
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    if (items.length < 2) return;
+    const id = window.setInterval(() => setI((v) => (v + 1) % items.length), 3200);
+    return () => window.clearInterval(id);
+  }, [items.length]);
+  return (
+    <div className="mt-6 overflow-hidden rounded-full border border-white/50 bg-black/40 shadow-[0_0_16px_rgba(255,122,200,0.35)]">
+      <div className="flex items-center gap-2 py-2 pl-2 pr-4">
+        <span className="shrink-0 animate-pulse rounded-full bg-pink px-2 py-0.5 text-[10px] font-black">속보</span>
+        <div className="relative h-5 min-w-0 flex-1 overflow-hidden">
+          <p key={i} className="ticker-in absolute inset-0 truncate text-[14px] font-bold">
+            {items[i]}
+          </p>
+        </div>
+        <span className="shrink-0 text-[10px] font-bold text-white/55">
+          {i + 1}/{items.length}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+/** 아이돌 포토카드 탑로더 느낌 프레임 */
+function Toploader({ image, alt, color, stageName, position }: { image: string; alt: string; color: string; stageName: string; position: string }) {
+  return (
+    <div className="relative mx-auto mt-6 w-full max-w-[340px] animate-pop">
+      {/* 바깥 네온 */}
+      <div
+        className="absolute -inset-2 rounded-[34px] opacity-80 blur-xl"
+        style={{ background: `conic-gradient(from 0deg, ${color}, #ff7ac8, #9b6cff, #6f8cff, ${color})` }}
+        aria-hidden
+      />
+      {/* 탑로더 (투명 플라스틱 케이스) */}
+      <div className="toploader relative rounded-[28px] p-3.5">
+        {/* 위쪽 손가락 홈 */}
+        <span className="absolute left-1/2 top-0 z-10 h-3 w-16 -translate-x-1/2 rounded-b-full bg-night/80 shadow-[inset_0_-1px_0_rgba(255,255,255,0.5)]" aria-hidden />
+        {/* 큐빅 테두리 */}
+        <div className="rhinestones pointer-events-none absolute inset-[5px] rounded-[23px]" aria-hidden />
+        {/* 포토카드 */}
+        <div className="relative overflow-hidden rounded-[16px] border-[5px] border-white bg-white shadow-[0_4px_18px_rgba(0,0,0,0.35)]">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={image} alt={alt} className="aspect-[2/3] w-full object-cover" />
+          <span className="absolute right-2.5 top-2.5 rounded-md bg-red-500 px-2 py-0.5 text-[10px] font-black tracking-wider text-white">
+            ● LIVE
+          </span>
+          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent px-4 pb-3.5 pt-14 text-white">
+            <p className="glow font-display text-[34px] leading-none">{stageName}</p>
+            <p className="mt-1 text-[12.5px] font-bold text-white/90">{position}</p>
+          </div>
+          {/* 홀로그램 반사광 */}
+          <div className="holo-sheen pointer-events-none absolute inset-0" aria-hidden />
+        </div>
+        {/* 플라스틱 광택 */}
+        <div className="pointer-events-none absolute inset-0 rounded-[28px] bg-[linear-gradient(125deg,rgba(255,255,255,0.45)_0%,rgba(255,255,255,0)_22%,rgba(255,255,255,0)_70%,rgba(255,255,255,0.25)_100%)]" aria-hidden />
+      </div>
+
+      {/* 데코 스티커 */}
+      <Star className="animate-floaty absolute -left-5 -top-4 h-12 w-12 drop-shadow-[0_0_8px_rgba(255,232,115,0.9)]" style={{ ["--r" as string]: "-14deg" }} />
+      <Heart className="animate-floaty absolute -right-4 top-16 h-11 w-11 drop-shadow-[0_0_8px_rgba(255,122,200,0.9)]" style={{ ["--r" as string]: "12deg", animationDelay: "-1s" }} />
+      <Heart className="animate-floaty absolute -left-3 bottom-28 h-8 w-8" color="var(--lilac)" style={{ ["--r" as string]: "-10deg", animationDelay: "-1.8s" }} />
+      <Sparkle className="animate-twinkle absolute -right-3 -top-3 h-9 w-9" color="var(--butter)" />
+      <Sparkle className="animate-twinkle absolute -right-5 bottom-20 h-7 w-7" style={{ animationDelay: "-0.6s" }} />
+      <Sparkle className="animate-twinkle absolute -bottom-3 left-10 h-8 w-8" color="var(--pink)" style={{ animationDelay: "-1.2s" }} />
+      <Sparkle className="animate-twinkle absolute -left-4 top-1/2 h-6 w-6" color="var(--mint)" style={{ animationDelay: "-0.3s" }} />
+      <span className="absolute -bottom-3 right-6 rotate-[-6deg] rounded-full border-2 border-white bg-gradient-to-r from-pink to-violet px-3 py-1 font-display text-[13px] shadow-[0_0_14px_rgba(255,122,200,0.8)]">
+        DEBUT ♡
+      </span>
+    </div>
+  );
+}
+
+const AVATARS = [
+  { emoji: "🐰", bg: "linear-gradient(135deg,#ffd3ea,#ff7ac8)" },
+  { emoji: "🐻", bg: "linear-gradient(135deg,#fff0b3,#ffb86b)" },
+  { emoji: "🐱", bg: "linear-gradient(135deg,#d6f7ff,#6f8cff)" },
+];
+const TIMES = ["방금", "2분 전", "7분 전"];
+
+/** SNS 에 올라온 팬 반응처럼 */
+function FanFeed({ comments }: { comments: { nickname: string; text: string }[] }) {
+  return (
+    <div className="flex flex-col gap-3.5">
+      {comments.map((c, i) => {
+        const right = i % 2 === 1;
+        const av = AVATARS[i % AVATARS.length];
+        return (
+          <div
+            key={i}
+            className={`animate-pop flex items-end gap-2 ${right ? "flex-row-reverse" : ""}`}
+            style={{ animationDelay: `${0.15 * i}s` }}
+          >
+            <span
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-white text-xl shadow-[0_0_10px_rgba(255,255,255,0.4)]"
+              style={{ background: av.bg }}
+              aria-hidden
+            >
+              {av.emoji}
+            </span>
+            <div className={`animate-floaty max-w-[78%] ${right ? "items-end text-right" : ""} flex flex-col`} style={{ animationDelay: `${-0.8 * i}s`, ["--r" as string]: "0deg" }}>
+              <p className="mb-1 px-1 text-[11px] font-bold text-white/60">
+                @{c.nickname} · {TIMES[i] ?? "방금"}
+              </p>
+              <div
+                className={`relative rounded-2xl px-3.5 py-2.5 text-left text-[14px] font-bold leading-snug text-ink shadow-[0_0_14px_rgba(201,180,255,0.5)] ${
+                  right ? "rounded-br-sm bg-lilac" : "rounded-bl-sm bg-white"
+                }`}
+              >
+                {c.text}
+              </div>
+              <p className="mt-1 px-1 text-[11px] text-white/55">♥ {[128, 342, 87][i] ?? 50} · 답글</p>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export default function ResultView({
   result,
   name,
@@ -32,7 +153,7 @@ export default function ResultView({
   name: string;
   onRestart: () => void;
 }) {
-  const { profile: p, image, lightstick, concept, solo } = result;
+  const { profile: p, image, lightstick, moe, concept, solo } = result;
   const [toast, setToast] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -119,68 +240,48 @@ export default function ResultView({
         <p className="mt-1 font-display text-lg text-white/85">{p.actName}</p>
       </div>
 
-      {/* 무대 사진 */}
-      <div className="relative mx-auto mt-5 w-full max-w-[350px] animate-pop">
-        <div
-          className="overflow-hidden rounded-[22px] border-2 border-white p-1.5"
-          style={{ boxShadow: `0 0 0 4px ${color}55, 0 0 40px ${color}aa` }}
-        >
-          <div className="relative overflow-hidden rounded-[16px]">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={image} alt={`${p.stageName}의 데뷔 무대 사진`} className="aspect-[2/3] w-full object-cover" />
-            <span className="absolute left-3 top-3 rounded-full border border-white/70 bg-black/40 px-3 py-1 text-[11px] font-bold backdrop-blur">
-              {p.agency}
-            </span>
-            <span className="absolute right-3 top-3 rounded-md bg-red-500 px-2 py-0.5 text-[10px] font-black tracking-wider">
-              ● LIVE
-            </span>
-            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent px-4 pb-4 pt-16">
-              <p className="glow font-display text-[36px] leading-none">{p.stageName}</p>
-              <p className="mt-1.5 text-[13px] font-bold text-white/90">
-                {p.position.title}
-              </p>
-            </div>
-          </div>
-        </div>
-        <Sparkle className="animate-twinkle absolute -right-3 -top-3 h-10 w-10" color="var(--butter)" />
-        <Sparkle className="animate-twinkle absolute -left-3 bottom-24 h-7 w-7" style={{ animationDelay: "-0.9s" }} />
-      </div>
+      <Toploader image={image} alt={`${p.stageName}의 데뷔 무대 사진`} color={color} stageName={p.stageName} position={p.position.title} />
 
-      {/* 헤드라인 */}
-      <div className="mt-6 overflow-hidden rounded-xl border border-white/40 bg-black/35">
-        <div className="flex items-center gap-2 px-3 py-2">
-          <span className="shrink-0 rounded bg-pink px-1.5 py-0.5 text-[10px] font-black">속보</span>
-          <p className="truncate text-[14px] font-bold">{p.tagline}</p>
-        </div>
-      </div>
+      <NewsTicker items={p.headlines} />
       <p className="glow-soft mt-3 break-keep text-center text-[14px] font-bold italic text-white/90">“{p.greeting}”</p>
 
       <div className="mt-8 flex flex-col gap-9">
         {/* 프로필 */}
         <section>
           <StageTitle en="PROFILE" ko="데뷔 프로필" />
-          <div className="grid grid-cols-2 gap-2.5">
-            <div className="panel flex flex-col items-center justify-center px-3 py-4 text-center">
-              <p className="text-[11px] font-bold text-lilac">포지션</p>
-              <p className="mt-1 break-keep text-[16px] font-black leading-snug">{p.position.title}</p>
-            </div>
-            <div className="panel flex flex-col items-center justify-center px-3 py-4 text-center">
-              <p className="text-[11px] font-bold text-lilac">컨셉</p>
-              <p className="mt-1 break-keep text-[16px] font-black leading-snug">{p.concept.title}</p>
-            </div>
-            <div className="panel col-span-2 flex items-center gap-4 px-4 py-3">
-              <span
-                className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border-2 border-white text-[38px]"
-                style={{ background: `radial-gradient(circle, #fff 0%, ${color} 140%)` }}
-              >
-                {p.moe.emoji}
-              </span>
-              <div>
-                <p className="text-[11px] font-bold text-lilac">모에화 캐릭터</p>
-                <p className="mt-0.5 font-display text-[22px] leading-tight">{p.moe.name}</p>
+          <div className="grid grid-cols-3 gap-2">
+            {[
+              ["소속사", p.agency],
+              ["포지션", p.position.title],
+              ["컨셉", p.concept.title],
+            ].map(([k, v]) => (
+              <div key={k} className="panel flex flex-col items-center justify-center px-2 py-3.5 text-center">
+                <p className="text-[11px] font-bold text-lilac">{k}</p>
+                <p className="mt-1 break-keep text-[14px] font-black leading-snug">{v}</p>
               </div>
+            ))}
+          </div>
+
+          {/* 모에화 캐릭터 */}
+          <div className="panel mt-2.5 flex items-center gap-4 overflow-hidden px-4 py-3">
+            <div
+              className="relative flex h-28 w-28 shrink-0 items-center justify-center rounded-full border-2 border-white/80"
+              style={{ background: `radial-gradient(circle at 50% 45%, #ffffff 0%, ${color}88 70%, ${color} 100%)` }}
+            >
+              {moe ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={moe} alt={`${p.moe.name} 캐릭터`} className="animate-floaty h-[118%] w-[118%] max-w-none object-contain" style={{ ["--r" as string]: "0deg" }} />
+              ) : (
+                <span className="text-[54px]">{p.moe.emoji}</span>
+              )}
+              <Sparkle className="animate-twinkle absolute -right-1 top-1 h-6 w-6" color="var(--butter)" />
+            </div>
+            <div>
+              <p className="text-[11px] font-bold text-lilac">모에화 캐릭터</p>
+              <p className="glow mt-0.5 font-display text-[24px] leading-tight">{p.moe.name}</p>
             </div>
           </div>
+
           <div className="mt-3 flex flex-wrap justify-center gap-1.5">
             {Array.from(new Set([...p.concept.keywords, ...p.personality])).map((k) => (
               <span key={k} className="chip">
@@ -204,12 +305,12 @@ export default function ResultView({
             {p.charmPoints.map((c, i) => (
               <div key={i} className="panel flex flex-col items-center px-2 py-3 text-center">
                 <span
-                  className="flex h-8 w-8 items-center justify-center rounded-full font-display text-sm text-ink"
+                  className="flex h-11 w-11 items-center justify-center rounded-full text-[24px] shadow-[0_0_12px_rgba(255,255,255,0.35)]"
                   style={{ background: ["var(--pink)", "var(--butter)", "var(--mint)"][i] }}
                 >
-                  {i + 1}
+                  {c.emoji}
                 </span>
-                <p className="mt-2 break-keep text-[12.5px] font-bold leading-snug">{c}</p>
+                <p className="mt-2 break-keep text-[12.5px] font-bold leading-snug">{c.text}</p>
               </div>
             ))}
           </div>
@@ -248,25 +349,6 @@ export default function ResultView({
           </div>
         </section>
 
-        {/* 라이벌 */}
-        <section>
-          <StageTitle en="RIVAL" ko="라이벌" />
-          <div className="panel relative overflow-hidden px-4 py-5">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex-1 text-center">
-                <p className="text-[11px] font-bold text-lilac">우리</p>
-                <p className="mt-1 break-keep font-display text-[20px] leading-tight">{p.actName}</p>
-              </div>
-              <span className="glow shrink-0 font-display text-[30px] italic text-butter">VS</span>
-              <div className="flex-1 text-center">
-                <p className="text-[11px] font-bold text-pink">라이벌</p>
-                <p className="mt-1 break-keep font-display text-[20px] leading-tight">{p.rival.name}</p>
-              </div>
-            </div>
-            <p className="mt-3 break-keep text-center text-[13px] text-white/80">⚡ {p.rival.line}</p>
-          </div>
-        </section>
-
         {/* 팬덤 */}
         <section>
           <StageTitle en="FANDOM" ko="팬덤 & 응원봉" />
@@ -292,10 +374,12 @@ export default function ResultView({
               <p className="mt-1 text-[12px] text-white/70">{p.fandom.lightstick}</p>
             </div>
           </div>
-          <div className="mt-2.5 rounded-2xl border border-white/30 bg-white/10 px-4 py-3">
-            <p className="text-[11px] font-bold text-white/60">💬 팬 커뮤니티 베스트 댓글</p>
-            <p className="mt-1 text-[14px] font-bold">{p.fanComment}</p>
-          </div>
+        </section>
+
+        {/* 팬 반응 */}
+        <section>
+          <StageTitle en="FAN TALK" ko="실시간 팬 반응" />
+          <FanFeed comments={p.fanComments} />
         </section>
       </div>
 
@@ -306,13 +390,13 @@ export default function ResultView({
           {busy ? "카드 만드는 중…" : "결과 공유하기"}
         </button>
         <div className="mt-3 grid grid-cols-3 gap-2">
-          <button onClick={onSaveCard} disabled={busy} className="stage-btn rounded-lg py-3 text-[13px] font-bold">
+          <button onClick={onSaveCard} disabled={busy} className="stage-btn rounded-full py-3 text-[13px] font-bold">
             🖼️ 카드 저장
           </button>
-          <button onClick={onCopyLink} className="stage-btn rounded-lg py-3 text-[13px] font-bold">
+          <button onClick={onCopyLink} className="stage-btn rounded-full py-3 text-[13px] font-bold">
             🔗 링크 복사
           </button>
-          <button onClick={onShareX} className="stage-btn rounded-lg py-3 text-[13px] font-bold">
+          <button onClick={onShareX} className="stage-btn rounded-full py-3 text-[13px] font-bold">
             𝕏 공유
           </button>
         </div>
