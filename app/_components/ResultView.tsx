@@ -97,7 +97,7 @@ function Toploader({
         <Sparkle className="animate-twinkle absolute bottom-[6%] -right-1 h-6 w-6" color="var(--pink)" style={{ animationDelay: "-1.3s" }} />
       </div>
       {/* 이름: 네온 텍스트 */}
-      <div className="relative z-10 -mt-[6%] text-center">
+      <div className="relative z-10 mt-1 text-center">
         <p className="glow-neon font-display text-[44px] leading-none tracking-wide" style={{ ["--neon" as string]: color }}>
           {stageName}
         </p>
