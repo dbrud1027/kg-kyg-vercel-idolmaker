@@ -45,8 +45,9 @@ export default function Celebration({ accent }: { accent?: string }) {
     const ctx = canvas.getContext("2d")!;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     const resize = () => {
-      canvas.width = window.innerWidth * dpr;
-      canvas.height = window.innerHeight * dpr;
+      // 화면 전체가 아니라 가운데 레이아웃(최대 440px) 크기만큼만
+      canvas.width = canvas.clientWidth * dpr;
+      canvas.height = canvas.clientHeight * dpr;
     };
     resize();
     window.addEventListener("resize", resize);
@@ -162,5 +163,5 @@ export default function Celebration({ accent }: { accent?: string }) {
   }, [accent]);
 
   if (done) return null;
-  return <canvas ref={ref} className="pointer-events-none fixed inset-0 z-[60] h-full w-full" aria-hidden />;
+  return <canvas ref={ref} className="pointer-events-none fixed inset-y-0 left-1/2 z-[60] h-full w-full max-w-[440px] -translate-x-1/2" aria-hidden />;
 }
