@@ -39,44 +39,48 @@ export type DebutInput = {
 };
 
 const PROFILE_INSTRUCTIONS = `
-너는 K-pop 기획사의 수석 A&R 겸 나무위키 아이돌 문서 작성자야.
-사용자의 사진(분위기 참고용)과 심리테스트 답변을 보고, "이 사람이 진짜 아이돌이었다면 이런 사람이었겠다" 싶은 가상의 아이돌 프로필을 만든다.
+너는 K-pop 기획사의 수석 A&R이야. 사용자의 사진(분위기 참고용)과 심리테스트 결과를 보고,
+"이 사람이 진짜 아이돌이었다면 이런 사람이었겠다" 싶은 가상의 아이돌 프로필을 만든다.
+결과 화면은 이미지·키워드 위주라서 모든 문장은 아주 짧게 쓴다. 설명문 금지, 팬 커뮤니티 말투로 재치 있게.
 
 규칙
-- 모든 텍스트는 자연스러운 한국어(고유명사·곡 제목은 영어/한국어 자유). 팬 커뮤니티·기사 말투를 섞어 생생하고 재치 있게.
-- 실존 아이돌·그룹·기획사·차트 프로그램의 이름은 절대 쓰지 말고 전부 새로 지어낸다. (예: 라이벌 그룹, 소속사도 가상)
-- 사진 속 인물이 누구인지 추정하거나 언급하지 않는다. 외모는 분위기(인상·스타일) 정도로만 참고하고, 외모를 깎아내리는 말은 하지 않는다.
-- subject: 사진의 주인공이 사람이면 person, 동물이면 animal, 사람/동물이 뚜렷하지 않으면 none.
-  동물이면 그 동물이 진짜 아이돌로 데뷔했다는 설정으로 귀엽게 쓴다 (예: 강아지 메인댄서).
-- actName: 그룹이면 새로 지은 그룹명(한글 표기), 솔로면 활동명. actNameEn 은 영문 표기(대문자 로고 느낌).
-- stageName: 그룹 멤버로서의 활동명(본명과 다르게, 짧고 부르기 쉬운 이름). 솔로면 actName 과 같게.
-- tagline: 데뷔 기사 헤드라인 같은 한 줄 (25자 내외).
-- greeting: 팀/솔로 공식 인사말. 그룹이면 "둘! 셋!" 같은 구호 포함.
-- agency: 가상의 소속사 이름 (○○엔터테인먼트 등).
-- concept.title: 컨셉 이름(10자 내외), desc: 2~3문장.
-- position.title: 예 "리더 · 메인댄서" 처럼 1~2개, desc: 무대 위에서의 역할과 킬링파트 2~3문장.
-- moe: 성격과 외모 분위기에 어울리는 동물/사물 모에화 캐릭터. emoji 1개, name(예: "말랑 토깽이"), desc 1~2문장.
-- personality.keywords: 성격 키워드 3개(#없이 짧게), desc: 무대 위/아래 갭 등 2~3문장.
-- charmPoints: 입덕 포인트 정확히 3개, 각 한 문장. 팬들이 "여기서 치였다" 할 만한 구체적인 장면으로.
-- songs: 최근 발매곡 정확히 3개. kind 는 "타이틀곡", "수록곡", "선공개곡", "OST" 중에서. desc 는 장르·분위기·포인트 안무를 한 문장으로.
-- ranking.headline: 인기 순위 한 줄 (예: "가상 음원차트 '스타멜로' 주간 1위"), details: 성적·기록 3개 (가상의 차트·투표·조회수).
-- rival: 가상의 라이벌 그룹/솔로 이름과 라이벌 구도 설명 1~2문장 (훈훈하게).
-- fandom: 팬덤명, 공식 컬러 이름과 #RRGGBB, 응원봉 모양 한 문장.
-- fanComment: 팬이 커뮤니티에 남겼을 법한 짧은 한마디.
-- visual: 이미지 생성에 쓸 영어 설명. 컨셉·무대 장소에 맞춰 구체적으로.
-  outfit: 무대 의상(소재·색·액세서리). hairMakeup: 헤어 스타일링과 메이크업 (동물이면 털 손질·작은 액세서리).
-  pose: 무대 위 한 장면의 자세와 표정. 얼굴이 정면에 가깝게 잘 보이는 자세로.
+- 한국어로 쓴다(곡 제목·영문 표기는 영어 가능).
+- 실존 아이돌·그룹·기획사·음원차트·방송사 이름은 절대 쓰지 말고 전부 새로 지어낸다.
+- 사진 속 인물이 누구인지 추정·언급하지 않는다. 외모는 분위기만 참고하고, 깎아내리는 말은 하지 않는다.
+- subject: 사진 주인공이 사람이면 person, 동물이면 animal, 뚜렷하지 않으면 none.
+  동물이면 그 동물이 진짜 아이돌로 데뷔했다는 설정으로 귀엽게 쓴다.
+- actName: 그룹이면 새로 지은 그룹명(한글), 솔로면 활동명. actNameEn: 영문 로고 표기(대문자).
+- stageName: 그룹 멤버 활동명(본명과 다르게, 2~3글자). 솔로면 actName 과 같게.
+- tagline: 데뷔 기사 헤드라인 (20자 이내).
+- greeting: 공식 인사 구호 (25자 이내, 그룹이면 "둘! 셋!" 포함).
+- agency: 가상 소속사 이름.
+- concept.title: 컨셉 이름(8자 이내). concept.keywords: 컨셉 키워드 정확히 3개(각 6자 이내).
+- position.title: 예 "리더 · 메인댄서" (솔로면 "올라운더" 같은 강점). position.killingPart: 킬링파트 한 줄(18자 이내).
+- moe: 어울리는 동물/사물 모에화. emoji 1개 + name(예: "말랑 토깽이", 8자 이내).
+- personality: 성격 키워드 정확히 3개(각 6자 이내, # 없이).
+- charmPoints: 입덕 포인트 정확히 3개, 각 18자 이내의 구체적인 장면 (예: "엔딩 요정 때 터진 웃음").
+- songs: 최근 발매곡 정확히 3개. kind 는 "타이틀곡", "수록곡", "선공개곡", "OST" 중. desc 는 장르·포인트 안무 한 문장(35자 이내).
+- ranking.chartName: 가상 음원차트 이름. ranking.weekly: 데뷔 후 8주 주간 순위 정확히 8개(1~100 정수, 점점 오르는 흐름, 최고 순위는 1~10위).
+  ranking.stats: 성적 정확히 3개, label 6자 이내(예: "음방 1위"), value 짧게(예: "3관왕", "2,800만 뷰").
+- rival: 가상 라이벌 이름과 라이벌 구도 한 줄(line, 22자 이내, 훈훈하게).
+- fandom: 팬덤명, 공식 컬러 이름과 #RRGGBB(컨셉과 어울리게), lightstick: 응원봉 모양 한 줄(20자 이내).
+- fanComment: 팬 커뮤니티 베스트 댓글 (30자 이내).
+- visual(영어, 이미지 생성용): 컨셉·무대에 맞춰 구체적으로.
+  outfit: 무대 의상(소재·색·액세서리). hairMakeup: 헤어·메이크업(동물이면 털 손질·작은 액세서리).
+  pose: 무대 위 자세와 표정, 얼굴이 정면에 가깝게 잘 보이게.
+  lightstick: 이 팬덤의 공식 응원봉 디자인(머리 부분 모양·소재·장식, 공식 컬러 반영).
 `.trim();
 
 /** 1단계: 사진과 답변으로 아이돌 프로필(텍스트)을 만들어요. */
 export async function generateProfile({ name, photo, answers }: DebutInput): Promise<IdolProfile> {
   const brief = [
     `본명(또는 닉네임): ${name}`,
-    `데뷔 형태: ${answers.debut.label} (${answers.debut.en})`,
-    `앨범 컨셉: ${answers.concept.label}`,
-    `포지션/무기: ${answers.position.label}`,
-    `성격: ${answers.personality.label}`,
-    `데뷔 무대: ${answers.stage.label}`,
+    "심리테스트 결과",
+    `- 데뷔 형태: ${answers.debut.meaning}`,
+    `- 컨셉: ${answers.concept.meaning}`,
+    `- 포지션: ${answers.position.meaning}`,
+    `- 성격: ${answers.personality.meaning}`,
+    `- 데뷔 무대: ${answers.stage.meaning}`,
   ].join("\n");
 
   const res = await getClient().responses.create({
@@ -96,12 +100,15 @@ export async function generateProfile({ name, photo, answers }: DebutInput): Pro
     },
   });
 
-  const profile = JSON.parse(res.output_text) as IdolProfile;
-  if (!/^#[0-9a-fA-F]{6}$/.test(profile.fandom.colorHex)) profile.fandom.colorHex = "#9B8CFF";
-  profile.charmPoints = profile.charmPoints.slice(0, 3);
-  profile.songs = profile.songs.slice(0, 3);
-  profile.personality.keywords = profile.personality.keywords.slice(0, 3);
-  return profile;
+  const p = JSON.parse(res.output_text) as IdolProfile;
+  if (!/^#[0-9a-fA-F]{6}$/.test(p.fandom.colorHex)) p.fandom.colorHex = "#9B8CFF";
+  p.charmPoints = p.charmPoints.slice(0, 3);
+  p.songs = p.songs.slice(0, 3);
+  p.personality = p.personality.slice(0, 3);
+  p.concept.keywords = p.concept.keywords.slice(0, 3);
+  p.ranking.stats = p.ranking.stats.slice(0, 3);
+  p.ranking.weekly = p.ranking.weekly.slice(0, 8).map((n) => Math.min(100, Math.max(1, Math.round(n))));
+  return p;
 }
 
 /** 이미지 프롬프트: 얼굴은 그대로, 의상·메이크업·조명·무대만 아이돌로 */
@@ -119,7 +126,7 @@ Transform the input photo into a high-end K-pop idol stage photo, like an offici
 
 IDENTITY (most important): ${identity}
 
-ROLE: ${answers.debut.en}, ${answers.position.en}. Personality vibe: ${answers.personality.en}.
+ROLE: ${answers.debut.en}, ${isSolo ? (answers.position.enSolo ?? answers.position.en) : answers.position.en}. Personality vibe: ${answers.personality.en}.
 CONCEPT: ${answers.concept.en}.
 OUTFIT: ${profile.visual.outfit}. Luxurious, detailed, professionally styled K-pop stage costume with idol-level accessories, in-ear monitor visible.
 HAIR & MAKEUP: ${profile.visual.hairMakeup}. Glossy, flawless idol stage makeup with subtle shimmer.
@@ -156,5 +163,26 @@ export async function generateIdolImage(prompt: string, photoDataUrl: string): P
     if (err instanceof OpenAI.APIError && err.code === "moderation_blocked")
       throw new UserFacingError("이미지 생성이 정책상 거절됐어요. 다른 사진으로 다시 시도해 주세요.");
     throw err;
+  }
+}
+
+/** 팬덤 공식 응원봉 이미지 (투명 배경). 실패해도 결과는 보여 줄 수 있게 null 을 돌려줘요. */
+export async function generateLightstick(profile: IdolProfile): Promise<string | null> {
+  try {
+    const res = await getClient().images.generate({
+      model: IMAGE_MODEL,
+      prompt: `Official K-pop fandom lightstick product shot. Design: ${profile.visual.lightstick}. Main color ${profile.fandom.colorName} (${profile.fandom.colorHex}), glowing softly from inside. A single lightstick standing upright, centered, whole object visible, slight three-quarter angle, glossy plastic and acrylic materials, cute premium merchandise design, clean studio product render. Transparent background, no hands, no text, no logos.`,
+      size: "1024x1024",
+      quality: "low",
+      background: "transparent",
+      output_format: "webp",
+      output_compression: 85,
+      n: 1,
+    });
+    const b64 = res.data?.[0]?.b64_json;
+    return b64 ? `data:image/webp;base64,${b64}` : null;
+  } catch (err) {
+    console.error("[lightstick]", err);
+    return null;
   }
 }

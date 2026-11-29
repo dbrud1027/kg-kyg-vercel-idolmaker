@@ -2,7 +2,6 @@ import type { PublicProfile } from "./types";
 
 const W = 1080;
 const H = 1920;
-const INK = "#15131c";
 
 function fontVar(name: string, fallback: string) {
   const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -34,26 +33,40 @@ function fitFont(ctx: CanvasRenderingContext2D, text: string, family: string, we
   return s;
 }
 
-function star(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number, fill: string, rot = 0) {
+function drawCover(ctx: CanvasRenderingContext2D, img: HTMLImageElement, x: number, y: number, w: number, h: number) {
+  const scale = Math.max(w / img.width, h / img.height);
+  const dw = img.width * scale;
+  const dh = img.height * scale;
+  ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+}
+
+function glowText(ctx: CanvasRenderingContext2D, text: string, x: number, y: number) {
   ctx.save();
-  ctx.translate(cx, cy);
-  ctx.rotate(rot);
+  ctx.shadowColor = "rgba(170,130,255,0.95)";
+  ctx.shadowBlur = 28;
+  ctx.fillStyle = "#fff";
+  ctx.fillText(text, x, y);
+  ctx.shadowBlur = 8;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+function sparkLine(ctx: CanvasRenderingContext2D, y: number, inset: number) {
+  ctx.save();
+  ctx.strokeStyle = "rgba(255,255,255,0.85)";
+  ctx.lineWidth = 3;
+  ctx.shadowColor = "#fff";
+  ctx.shadowBlur = 10;
   ctx.beginPath();
-  for (let i = 0; i < 10; i++) {
-    const rr = i % 2 === 0 ? r : r * 0.45;
-    const a = (Math.PI / 5) * i - Math.PI / 2;
-    ctx.lineTo(Math.cos(a) * rr, Math.sin(a) * rr);
-  }
-  ctx.closePath();
-  ctx.lineJoin = "round";
-  ctx.lineWidth = 12;
-  ctx.strokeStyle = "#fff";
+  ctx.moveTo(inset + 30, y);
+  ctx.lineTo(W - inset - 30, y);
   ctx.stroke();
-  ctx.fillStyle = fill;
-  ctx.fill();
-  ctx.lineWidth = 5;
-  ctx.strokeStyle = INK;
-  ctx.stroke();
+  ctx.fillStyle = "#fff";
+  ctx.font = "34px sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("✦", inset + 14, y);
+  ctx.fillText("✦", W - inset - 14, y);
   ctx.restore();
 }
 
@@ -62,129 +75,97 @@ export async function drawShareCard(profile: PublicProfile, image: string, name:
   await document.fonts.ready;
   const display = fontVar("--font-black-han", "sans-serif");
   const sans = fontVar("--font-noto", "sans-serif");
+  const color = profile.fandom.colorHex;
 
   const canvas = document.createElement("canvas");
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext("2d")!;
 
-  // 배경: 하늘색 모눈종이
-  ctx.fillStyle = "#dce5ff";
-  ctx.fillRect(0, 0, W, H);
-  ctx.strokeStyle = "rgba(255,255,255,0.8)";
-  ctx.lineWidth = 2;
-  for (let x = 0; x <= W; x += 44) {
-    ctx.beginPath();
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x, H);
-    ctx.stroke();
-  }
-  for (let y = 0; y <= H; y += 44) {
-    ctx.beginPath();
-    ctx.moveTo(0, y);
-    ctx.lineTo(W, y);
-    ctx.stroke();
-  }
+  const [bg, logo, photo] = await Promise.all([
+    loadImage("/stage-bg.jpg").catch(() => null),
+    loadImage("/title-logo.png").catch(() => null),
+    loadImage(image),
+  ]);
 
-  // 상단 라벨
-  ctx.fillStyle = INK;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.font = `400 46px ${display}`;
-  ctx.fillText("✦ IDOL MAKER · 데뷔 프로필 ✦", W / 2, 84);
+  // 무대 배경
+  ctx.fillStyle = "#070a2b";
+  ctx.fillRect(0, 0, W, H);
+  if (bg) drawCover(ctx, bg, 0, 0, W, H);
+  const shade = ctx.createLinearGradient(0, 0, 0, H);
+  shade.addColorStop(0, "rgba(7,10,43,0.25)");
+  shade.addColorStop(0.6, "rgba(7,10,43,0.45)");
+  shade.addColorStop(1, "rgba(7,10,43,0.9)");
+  ctx.fillStyle = shade;
+  ctx.fillRect(0, 0, W, H);
+
+  // 로고
+  if (logo) {
+    const lw = 420;
+    const lh = (logo.height / logo.width) * lw;
+    ctx.drawImage(logo, (W - lw) / 2, 34, lw, lh);
+  }
 
   // 사진 프레임 (2:3)
-  const px = 130;
-  const py = 140;
-  const pw = 820;
-  const ph = 1230;
+  const pw = 760;
+  const ph = 1140;
+  const px = (W - pw) / 2;
+  const py = 330;
   ctx.save();
-  ctx.shadowColor = "rgba(21,19,28,0.25)";
-  ctx.shadowBlur = 30;
-  ctx.shadowOffsetY = 12;
-  roundRect(ctx, px - 20, py - 20, pw + 40, ph + 40, 40);
+  ctx.shadowColor = color;
+  ctx.shadowBlur = 70;
+  roundRect(ctx, px - 14, py - 14, pw + 28, ph + 28, 36);
   ctx.fillStyle = "#fff";
   ctx.fill();
   ctx.restore();
-  roundRect(ctx, px - 20, py - 20, pw + 40, ph + 40, 40);
-  ctx.lineWidth = 6;
-  ctx.strokeStyle = INK;
-  ctx.stroke();
-
-  const img = await loadImage(image);
   ctx.save();
-  roundRect(ctx, px, py, pw, ph, 24);
+  roundRect(ctx, px, py, pw, ph, 26);
   ctx.clip();
-  const scale = Math.max(pw / img.width, ph / img.height);
-  const dw = img.width * scale;
-  const dh = img.height * scale;
-  ctx.drawImage(img, px + (pw - dw) / 2, py + (ph - dh) / 2, dw, dh);
-  // 아래쪽 그라데이션 + 이름
-  const g = ctx.createLinearGradient(0, py + ph - 300, 0, py + ph);
-  g.addColorStop(0, "rgba(21,19,28,0)");
-  g.addColorStop(1, "rgba(21,19,28,0.78)");
+  drawCover(ctx, photo, px, py, pw, ph);
+  const g = ctx.createLinearGradient(0, py + ph - 320, 0, py + ph);
+  g.addColorStop(0, "rgba(0,0,0,0)");
+  g.addColorStop(1, "rgba(0,0,0,0.8)");
   ctx.fillStyle = g;
-  ctx.fillRect(px, py + ph - 300, pw, 300);
+  ctx.fillRect(px, py + ph - 320, pw, 320);
   ctx.restore();
 
+  ctx.textBaseline = "middle";
   ctx.textAlign = "left";
+  fitFont(ctx, profile.stageName, display, "400", 100, pw - 80);
+  glowText(ctx, profile.stageName, px + 40, py + ph - 120);
+  ctx.font = `700 36px ${sans}`;
   ctx.fillStyle = "#fff";
-  const member = solo ? profile.stageName : `${profile.stageName}`;
-  fitFont(ctx, member, display, "400", 96, pw - 80);
-  ctx.fillText(member, px + 44, py + ph - 120);
-  ctx.font = `700 38px ${sans}`;
-  ctx.fillText(`본명 ${name} · ${profile.position.title}`, px + 46, py + ph - 52);
+  ctx.fillText(`본명 ${name} · ${profile.position.title}`, px + 42, py + ph - 50);
 
-  // 소속사 칩
-  ctx.font = `700 32px ${sans}`;
-  const chip = profile.agency;
-  const cw = ctx.measureText(chip).width + 52;
-  roundRect(ctx, px + 30, py + 30, cw, 62, 31);
-  ctx.fillStyle = "#fff";
+  // LIVE 배지
+  roundRect(ctx, px + pw - 150, py + 28, 120, 48, 10);
+  ctx.fillStyle = "#ef4444";
   ctx.fill();
-  ctx.lineWidth = 4;
-  ctx.strokeStyle = INK;
-  ctx.stroke();
-  ctx.fillStyle = INK;
-  ctx.fillText(chip, px + 56, py + 62);
-
-  star(ctx, px + pw + 4, py + 30, 58, "#ffe873", 0.25);
-  star(ctx, px - 6, py + ph - 20, 40, "#ff86bd", -0.2);
+  ctx.fillStyle = "#fff";
+  ctx.font = `900 28px ${sans}`;
+  ctx.textAlign = "center";
+  ctx.fillText("● LIVE", px + pw - 90, py + 53);
 
   // 그룹/활동명
+  sparkLine(ctx, 1530, 90);
   ctx.textAlign = "center";
-  ctx.fillStyle = INK;
-  const title = profile.actNameEn;
-  fitFont(ctx, title, display, "400", 128, W - 140);
-  ctx.fillText(title, W / 2, 1490);
-
-  ctx.font = `900 46px ${sans}`;
+  fitFont(ctx, profile.actNameEn, display, "400", 120, W - 160);
+  glowText(ctx, profile.actNameEn, W / 2, 1612);
+  ctx.fillStyle = "#fff";
   const sub = solo ? `솔로 아티스트 ${profile.actName}` : `${profile.actName}의 ${profile.stageName}`;
-  fitFont(ctx, sub, sans, "900", 46, W - 160);
-  ctx.fillText(sub, W / 2, 1580);
+  fitFont(ctx, sub, sans, "900", 44, W - 180);
+  ctx.fillText(sub, W / 2, 1700);
+  sparkLine(ctx, 1760, 90);
 
-  // 태그라인 말풍선
-  ctx.font = `700 38px ${sans}`;
+  ctx.font = `700 34px ${sans}`;
+  ctx.fillStyle = "rgba(255,255,255,0.85)";
   const tag = `“${profile.tagline}”`;
-  const ts = fitFont(ctx, tag, sans, "700", 38, W - 220);
-  const tw = ctx.measureText(tag).width + 80;
-  roundRect(ctx, (W - tw) / 2, 1640, tw, 90, 45);
-  ctx.fillStyle = "#c8b5ff";
-  ctx.fill();
-  ctx.lineWidth = 5;
-  ctx.strokeStyle = INK;
-  ctx.stroke();
-  ctx.fillStyle = INK;
-  ctx.font = `700 ${ts}px ${sans}`;
-  ctx.fillText(tag, W / 2, 1686);
+  fitFont(ctx, tag, sans, "700", 34, W - 200);
+  ctx.fillText(tag, W / 2, 1810);
 
-  ctx.font = `500 32px ${sans}`;
-  ctx.fillStyle = "#4a4458";
-  ctx.fillText(`팬덤 ${profile.fandom.name} · ${profile.concept.title} 컨셉`, W / 2, 1782);
-
-  ctx.font = `400 34px ${display}`;
-  ctx.fillStyle = INK;
-  ctx.fillText(`나도 데뷔하기 👉 ${location.host}`, W / 2, 1856);
+  ctx.font = `400 32px ${display}`;
+  ctx.fillStyle = "#c9b4ff";
+  ctx.fillText(`나도 데뷔하기 👉 ${location.host}`, W / 2, 1872);
 
   return new Promise((resolve, reject) =>
     canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("카드 생성 실패"))), "image/png"),

@@ -1,9 +1,10 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
-import { QUESTION_COUNT, questionsFor, type Answers } from "@/lib/quiz";
+import { QUESTION_COUNT, QUESTIONS, type AnswerIndexes } from "@/lib/quiz";
 import ResultView from "./ResultView";
-import { Heart, Lightstick, Mic, Sparkle, Star } from "./Stickers";
+import { Mic, Sparkle } from "./Stickers";
 import type { DebutResult } from "./types";
 
 type Screen =
@@ -32,7 +33,7 @@ async function resizePhoto(file: File): Promise<string> {
 export default function IdolApp() {
   const [screen, setScreen] = useState<Screen>({ kind: "intro" });
   const [photo, setPhoto] = useState<string | null>(null);
-  const [answers, setAnswers] = useState<Partial<Answers>>({});
+  const [answers, setAnswers] = useState<Partial<AnswerIndexes>>({});
   const [name, setName] = useState("");
 
   const go = (s: Screen) => {
@@ -62,90 +63,95 @@ export default function IdolApp() {
     }
   }
 
-  switch (screen.kind) {
-    case "intro":
-      return <Intro onStart={() => go({ kind: "photo" })} />;
-    case "photo":
-      return (
-        <PhotoStep
-          photo={photo}
-          onPhoto={setPhoto}
-          onBack={() => go({ kind: "intro" })}
-          onNext={() => go({ kind: "question", index: 0 })}
-        />
-      );
-    case "question": {
-      const qs = questionsFor(answers);
-      const q = qs[screen.index];
-      return (
-        <QuestionStep
-          key={q.id}
-          step={screen.index + 2}
-          number={screen.index + 1}
-          title={q.title}
-          options={q.options}
-          picked={answers[q.id]}
-          onBack={() => go(screen.index === 0 ? { kind: "photo" } : { kind: "question", index: screen.index - 1 })}
-          onPick={(id) => {
-            const next = { ...answers, [q.id]: id };
-            // 데뷔 형태가 바뀌면 포지션 답을 지워요 (선택지가 달라서)
-            if (q.id === "debut" && answers.debut !== id) delete next.position;
-            setAnswers(next);
-            window.setTimeout(
-              () => go(screen.index + 1 < qs.length ? { kind: "question", index: screen.index + 1 } : { kind: "name" }),
-              260,
+  const long = screen.kind === "result";
+
+  return (
+    <div className={`stage-bg flex flex-1 flex-col ${long ? "is-long" : ""}`}>
+      {(() => {
+        switch (screen.kind) {
+          case "intro":
+            return <Intro onStart={() => go({ kind: "photo" })} />;
+          case "photo":
+            return (
+              <PhotoStep
+                photo={photo}
+                onPhoto={setPhoto}
+                onBack={() => go({ kind: "intro" })}
+                onNext={() => go({ kind: "question", index: 0 })}
+              />
             );
-          }}
-        />
-      );
-    }
-    case "name":
-      return (
-        <NameStep
-          name={name}
-          onName={setName}
-          onBack={() => go({ kind: "question", index: QUESTION_COUNT - 1 })}
-          onSubmit={submit}
-        />
-      );
-    case "loading":
-      return <Loading photo={photo} />;
-    case "result":
-      return (
-        <ResultView
-          result={screen.result}
-          name={name.trim()}
-          solo={answers.debut === "solo"}
-          onRestart={restart}
-        />
-      );
-    case "error":
-      return (
-        <div className="flex flex-1 flex-col items-center justify-center gap-6 px-6 py-16 text-center animate-pop">
-          <div className="relative">
-            <Mic className="sticker h-36 w-24 rotate-[-12deg]" />
-            <span className="absolute -right-6 -top-2 text-4xl">💦</span>
-          </div>
-          <h2 className="font-display text-3xl">앗, 데뷔가 미뤄졌어요</h2>
-          <p className="whitespace-pre-line text-[15px] leading-relaxed text-ink/80">{screen.message}</p>
-          <div className="flex w-full flex-col gap-3">
-            <button className="cta py-4 font-display text-xl" onClick={submit}>
-              다시 시도하기
-            </button>
-            <button className="text-sm font-bold underline underline-offset-4" onClick={restart}>
-              처음부터 다시 하기
-            </button>
-          </div>
-        </div>
-      );
-  }
+          case "question": {
+            const q = QUESTIONS[screen.index];
+            return (
+              <QuestionStep
+                key={q.id}
+                step={screen.index + 2}
+                title={q.title}
+                options={q.options.map((o) => o.label)}
+                picked={answers[q.id]}
+                onBack={() => go(screen.index === 0 ? { kind: "photo" } : { kind: "question", index: screen.index - 1 })}
+                onPick={(idx) => {
+                  setAnswers({ ...answers, [q.id]: idx });
+                  window.setTimeout(
+                    () =>
+                      go(screen.index + 1 < QUESTION_COUNT ? { kind: "question", index: screen.index + 1 } : { kind: "name" }),
+                    280,
+                  );
+                }}
+              />
+            );
+          }
+          case "name":
+            return (
+              <NameStep
+                name={name}
+                onName={setName}
+                onBack={() => go({ kind: "question", index: QUESTION_COUNT - 1 })}
+                onSubmit={submit}
+              />
+            );
+          case "loading":
+            return <Loading photo={photo} />;
+          case "result":
+            return <ResultView result={screen.result} name={name.trim()} onRestart={restart} />;
+          case "error":
+            return (
+              <div className="flex flex-1 flex-col items-center justify-center gap-6 px-6 py-16 text-center animate-pop">
+                <Mic className="h-36 w-24 rotate-[-12deg] drop-shadow-[0_0_18px_rgba(155,108,255,0.7)]" />
+                <h2 className="glow font-display text-3xl">앗, 데뷔가 미뤄졌어요</h2>
+                <p className="whitespace-pre-line text-[15px] leading-relaxed text-white/85">{screen.message}</p>
+                <div className="flex w-full flex-col gap-3">
+                  <button className="cta rounded-full py-4 font-display text-xl" onClick={submit}>
+                    다시 시도하기
+                  </button>
+                  <button className="text-sm font-bold text-white/80 underline underline-offset-4" onClick={restart}>
+                    처음부터 다시 하기
+                  </button>
+                </div>
+              </div>
+            );
+        }
+      })()}
+    </div>
+  );
 }
 
 /* ───────────────────────── 화면 조각들 ───────────────────────── */
 
+/** 양끝에 반짝이 별이 달린 가로줄 (무대 장식) */
+function SparkLine({ inset = 0 }: { inset?: number }) {
+  return (
+    <div className="relative flex items-center" style={{ marginInline: inset }} aria-hidden>
+      <span className="text-[13px] leading-none text-white drop-shadow-[0_0_6px_#fff]">✦</span>
+      <span className="h-[1.5px] flex-1 bg-white/85 shadow-[0_0_6px_rgba(255,255,255,0.8)]" />
+      <span className="text-[13px] leading-none text-white drop-shadow-[0_0_6px_#fff]">✦</span>
+    </div>
+  );
+}
+
 function TopBar({ step, onBack }: { step?: number; onBack?: () => void }) {
   return (
-    <div className="sticky top-0 z-10 bg-sky/85 px-5 pb-3 pt-4 backdrop-blur">
+    <div className="sticky top-0 z-10 bg-gradient-to-b from-night/90 to-night/40 px-5 pb-3 pt-4 backdrop-blur-sm">
       <div className="flex items-center justify-between">
         {onBack ? (
           <button onClick={onBack} className="-ml-1 flex items-center gap-1 text-sm font-bold" aria-label="이전으로">
@@ -157,13 +163,13 @@ function TopBar({ step, onBack }: { step?: number; onBack?: () => void }) {
         ) : (
           <span />
         )}
-        <span className="font-display text-base tracking-wide">IDOL MAKER</span>
+        <span className="glow font-display text-base tracking-wide">IDOL MAKER</span>
         <span className="w-10 text-right text-sm font-bold">{step ? `${step}/${TOTAL_STEPS}` : ""}</span>
       </div>
       {step ? (
-        <div className="mt-3 h-3 overflow-hidden rounded-full border-[1.5px] border-ink bg-white">
+        <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/15">
           <div
-            className="h-full rounded-full bg-lilac transition-[width] duration-500"
+            className="h-full rounded-full bg-gradient-to-r from-pink via-violet to-blue-soft shadow-[0_0_10px_rgba(255,122,200,0.9)] transition-[width] duration-500"
             style={{ width: `${(step / TOTAL_STEPS) * 100}%` }}
           />
         </div>
@@ -174,62 +180,51 @@ function TopBar({ step, onBack }: { step?: number; onBack?: () => void }) {
 
 function Intro({ onStart }: { onStart: () => void }) {
   return (
-    <div className="relative flex flex-1 flex-col items-center overflow-hidden px-6 pb-10 pt-10">
-      <p className="rounded-full border-[1.5px] border-ink bg-white px-4 py-1 text-[13px] font-bold hard-shadow">
-        연습생 오디션 접수 중 ✦
-      </p>
-      <h1 className="mt-6 text-center font-display text-[56px] leading-[1.05] tracking-tight">
-        아이돌
-        <br />
-        메이커
-      </h1>
-      <p className="mt-3 text-center text-[17px] font-bold">내가 아이돌로 데뷔한다면?</p>
-
-      {/* 일러스트 */}
-      <div className="relative mt-6 h-[300px] w-full max-w-[320px]">
-        <div className="absolute inset-x-6 bottom-0 top-6 rotate-[-3deg] rounded-[28px] border-2 border-ink bg-white hard-shadow" />
-        <div className="absolute inset-x-6 bottom-0 top-6 rotate-[2deg] overflow-hidden rounded-[28px] border-2 border-ink bg-gradient-to-b from-[#2a2346] via-[#4b3b8f] to-[#c8b5ff]">
-          {/* 조명 */}
-          <div className="animate-sweep absolute left-[22%] top-0 h-[120%] w-16 bg-gradient-to-b from-white/70 to-transparent blur-[2px] [clip-path:polygon(40%_0,60%_0,100%_100%,0_100%)]" />
-          <div
-            className="animate-sweep absolute right-[18%] top-0 h-[120%] w-16 bg-gradient-to-b from-pink/70 to-transparent blur-[2px] [clip-path:polygon(40%_0,60%_0,100%_100%,0_100%)]"
-            style={{ animationDelay: "-1.1s" }}
-          />
-          {/* 응원봉 물결 */}
-          <div className="absolute inset-x-0 bottom-0 flex justify-around px-2 pb-3">
-            {Array.from({ length: 9 }).map((_, i) => (
-              <span
-                key={i}
-                className="animate-twinkle block h-3 w-3 rounded-full bg-mint shadow-[0_0_10px_4px_rgba(140,232,212,0.8)]"
-                style={{ animationDelay: `${i * 0.18}s` }}
-              />
-            ))}
-          </div>
-          <p className="absolute bottom-9 left-0 right-0 text-center font-display text-xl tracking-[0.3em] text-white/90">
-            D-DAY
-          </p>
-        </div>
-        <Mic className="sticker animate-floaty absolute left-1/2 top-8 h-52 w-32 -translate-x-1/2" style={{ ["--r" as string]: "-8deg" }} />
-        <Star className="sticker animate-floaty absolute -left-1 top-2 h-16 w-16" style={{ ["--r" as string]: "-14deg", animationDelay: "-0.6s" }} />
-        <Heart className="sticker animate-floaty absolute -right-1 top-24 h-14 w-14" style={{ ["--r" as string]: "12deg", animationDelay: "-1.2s" }} />
-        <Lightstick className="sticker animate-floaty absolute -left-2 bottom-4 h-28 w-12" style={{ ["--r" as string]: "-18deg", animationDelay: "-1.7s" }} />
-        <Sparkle className="sticker animate-twinkle absolute right-6 bottom-10 h-10 w-10" color="var(--butter)" />
-        <Sparkle className="sticker animate-twinkle absolute right-16 top-0 h-7 w-7" style={{ animationDelay: "-0.8s" }} />
+    <div className="relative flex flex-1 flex-col items-center overflow-hidden px-5 pb-8 pt-8">
+      {/* 움직이는 조명 */}
+      <div className="pointer-events-none absolute inset-0" aria-hidden>
+        <div className="animate-sweep absolute left-[12%] top-0 h-[85%] w-28 bg-gradient-to-b from-blue-soft/50 to-transparent blur-[3px] [clip-path:polygon(44%_0,56%_0,100%_100%,0_100%)]" />
+        <div
+          className="animate-sweep absolute right-[12%] top-0 h-[85%] w-28 bg-gradient-to-b from-pink/45 to-transparent blur-[3px] [clip-path:polygon(44%_0,56%_0,100%_100%,0_100%)]"
+          style={{ animationDelay: "-1.6s" }}
+        />
       </div>
 
-      <p className="mt-8 text-center text-[14px] leading-relaxed text-ink/75">
-        사진 한 장과 질문 5개면 충분해요.
+      <p className="relative text-[15px] font-bold tracking-wide text-white/95 glow-soft">내가 아이돌로 데뷔한다면?</p>
+      <div className="relative mt-2 w-full">
+        <SparkLine inset={28} />
+      </div>
+      <h1 className="relative mt-1 w-full">
+        <Image
+          src="/title-logo.png"
+          alt="아이돌 메이커"
+          width={1000}
+          height={617}
+          priority
+          className="mx-auto h-auto w-[92%] drop-shadow-[0_0_24px_rgba(155,108,255,0.55)]"
+        />
+      </h1>
+
+      {/* 스포트라이트 아래 마이크 */}
+      <div className="relative -mt-4 flex h-[250px] w-full items-end justify-center">
+        <div className="absolute bottom-0 h-16 w-64 rounded-[50%] bg-white/25 blur-xl" />
+        <div className="absolute bottom-3 h-10 w-48 rounded-[50%] bg-lilac/40 blur-md" />
+        <Mic className="animate-floaty relative mb-6 h-52 w-32 drop-shadow-[0_0_24px_rgba(200,180,255,0.9)]" style={{ ["--r" as string]: "-6deg" }} />
+        <Sparkle className="animate-twinkle absolute left-[18%] top-6 h-9 w-9" color="var(--butter)" />
+        <Sparkle className="animate-twinkle absolute right-[16%] top-16 h-7 w-7" style={{ animationDelay: "-0.7s" }} />
+        <Sparkle className="animate-twinkle absolute right-[26%] bottom-4 h-5 w-5" color="var(--pink)" style={{ animationDelay: "-1.2s" }} />
+      </div>
+
+      <p className="relative mt-5 text-center text-[13.5px] leading-relaxed text-white/85">
+        사진 한 장과 질문 5개로 알아보는
         <br />
-        그룹명 · 포지션 · 입덕 포인트 · 데뷔 무대 사진까지!
+        나의 그룹명 · 포지션 · 입덕 포인트 · 데뷔 무대
       </p>
 
-      <button onClick={onStart} className="cta relative mt-6 w-full py-4">
-        <span className="absolute -left-3 -top-4 flex h-12 w-12 rotate-[-14deg] items-center justify-center">
-          <Star className="absolute inset-0 h-full w-full" color="var(--lilac-deep)" />
-          <span className="relative text-[10px] font-black leading-none text-white">GO!</span>
-        </span>
+      <div className="flex-1" />
+      <button onClick={onStart} className="cta relative mt-6 w-full rounded-xl py-4">
         <span className="block font-display text-[26px] leading-tight">데뷔하러 가기</span>
-        <span className="block text-[13px] font-bold">약 2분 소요 · 강아지·고양이도 데뷔 가능 🐶</span>
+        <span className="block text-[12px] font-bold text-white/90">약 2분 소요</span>
       </button>
     </div>
   );
@@ -271,17 +266,18 @@ function PhotoStep({
     <div className="flex flex-1 flex-col">
       <TopBar step={1} onBack={onBack} />
       <div className="flex flex-1 flex-col px-6 pb-8 pt-4 animate-pop">
-        <p className="font-display text-2xl text-lilac-deep">STEP 1</p>
-        <h2 className="mt-1 font-display text-[28px] leading-tight">
+        <SparkLine inset={10} />
+        <p className="mt-4 text-center text-[13px] font-bold tracking-[0.3em] text-lilac">AUDITION</p>
+        <h2 className="glow mt-1 text-center font-display text-[27px] leading-tight">
           오디션 프로필 사진을
           <br />
           제출해 주세요
         </h2>
-        <p className="mt-2 text-sm text-ink/70">이 얼굴 그대로 무대에 올라가요. 반려동물도 OK!</p>
+        <p className="mt-2 text-center text-[13px] text-white/75">이 얼굴 그대로 무대에 올라가요</p>
 
         <button
           onClick={() => input.current?.click()}
-          className="relative mx-auto mt-5 flex aspect-[3/4] w-full max-w-[230px] items-center justify-center overflow-hidden rounded-[24px] border-2 border-dashed border-ink bg-white/80 hard-shadow"
+          className="relative mx-auto mt-5 flex aspect-[3/4] w-full max-w-[220px] items-center justify-center overflow-hidden rounded-2xl border-2 border-dashed border-white/80 bg-white/10 backdrop-blur-sm shadow-[0_0_30px_rgba(110,140,255,0.45)]"
           aria-label="사진 선택하기"
         >
           {photo ? (
@@ -289,19 +285,18 @@ function PhotoStep({
             <img src={photo} alt="선택한 사진" className="h-full w-full object-cover" />
           ) : (
             <div className="flex flex-col items-center gap-3 text-center">
-              <span className="flex h-16 w-16 items-center justify-center rounded-full border-2 border-ink bg-butter text-3xl">
+              <span className="flex h-16 w-16 items-center justify-center rounded-full border-2 border-white bg-gradient-to-br from-pink to-violet text-3xl shadow-[0_0_20px_rgba(255,122,200,0.7)]">
                 📸
               </span>
               <span className="font-display text-xl">{busy ? "사진 준비 중…" : "눌러서 사진 올리기"}</span>
-              <span className="text-xs text-ink/60">JPG · PNG · WEBP</span>
+              <span className="text-xs text-white/60">JPG · PNG · WEBP</span>
             </div>
           )}
           {photo && (
-            <span className="absolute bottom-3 right-3 rounded-full border-[1.5px] border-ink bg-white px-3 py-1 text-xs font-bold">
+            <span className="absolute bottom-3 right-3 rounded-full border border-white bg-black/50 px-3 py-1 text-xs font-bold">
               사진 바꾸기
             </span>
           )}
-          <Sparkle className="sticker absolute left-3 top-3 h-8 w-8" color="var(--butter)" />
         </button>
         <input
           ref={input}
@@ -313,16 +308,16 @@ function PhotoStep({
             e.target.value = "";
           }}
         />
-        {err && <p className="mt-3 text-center text-sm font-bold text-red-600">{err}</p>}
+        {err && <p className="mt-3 text-center text-sm font-bold text-pink">{err}</p>}
 
-        <ul className="mt-6 space-y-1.5 rounded-2xl border-[1.5px] border-ink bg-white px-4 py-3 text-[13px] leading-relaxed">
-          <li>✅ 얼굴이 정면으로, 크게 나온 사진일수록 닮게 나와요</li>
-          <li>✅ 혼자 나온 사진을 골라 주세요</li>
-          <li>🔒 사진은 데뷔 사진을 만드는 데만 쓰고 저장하지 않아요</li>
+        <ul className="mt-5 space-y-1 rounded-xl border border-white/25 bg-black/30 px-4 py-3 text-[12.5px] leading-relaxed text-white/85">
+          <li>✦ 얼굴이 정면으로, 크게 나온 사진일수록 닮게 나와요</li>
+          <li>✦ 혼자 나온 사진을 골라 주세요</li>
+          <li>✦ 사진은 데뷔 사진을 만드는 데만 쓰고 저장하지 않아요</li>
         </ul>
 
         <div className="flex-1" />
-        <button disabled={!photo || busy} onClick={onNext} className="cta mt-6 w-full py-4 font-display text-xl">
+        <button disabled={!photo || busy} onClick={onNext} className="cta mt-6 w-full rounded-xl py-4 font-display text-xl">
           이 사진으로 오디션 보기
         </button>
       </div>
@@ -332,7 +327,6 @@ function PhotoStep({
 
 function QuestionStep({
   step,
-  number,
   title,
   options,
   picked,
@@ -340,37 +334,50 @@ function QuestionStep({
   onBack,
 }: {
   step: number;
-  number: number;
   title: string;
-  options: { id: string; emoji: string; label: string }[];
-  picked?: string;
-  onPick: (id: string) => void;
+  options: string[];
+  picked?: number;
+  onPick: (idx: number) => void;
   onBack: () => void;
 }) {
-  const [chosen, setChosen] = useState<string | undefined>(undefined);
+  const [chosen, setChosen] = useState<number | undefined>(undefined);
+  const qNo = step - 1;
   return (
     <div className="flex flex-1 flex-col">
       <TopBar step={step} onBack={onBack} />
-      <div className="flex flex-1 flex-col px-6 pb-10 pt-6 animate-pop">
-        <p className="text-center font-display text-[44px] leading-none">
-          Q<span className="text-lilac-deep">.</span>
-          {number}
-        </p>
-        <h2 className="mt-5 whitespace-pre-line text-center font-display text-[24px] leading-snug">{title}</h2>
-        <div className="mt-8 flex flex-col gap-3.5">
-          {options.map((o) => (
+      <div className="flex flex-1 flex-col px-5 pb-8 pt-6">
+        <div className="animate-pop">
+          <SparkLine inset={22} />
+          <div className="mt-1.5">
+            <SparkLine />
+          </div>
+          <p className="glow mt-7 text-center font-display text-[22px]">
+            {qNo}/{QUESTION_COUNT}
+          </p>
+          <h2 className="glow mt-3 whitespace-pre-line px-2 text-center font-display text-[25px] leading-snug">{title}</h2>
+          <div className="mt-7">
+            <SparkLine />
+          </div>
+          <div className="mt-1.5">
+            <SparkLine inset={22} />
+          </div>
+        </div>
+
+        <div className="flex-1" />
+        <div className="mt-8 flex flex-col gap-2.5">
+          {options.map((label, i) => (
             <button
-              key={o.id}
-              data-picked={chosen === o.id || (!chosen && picked === o.id)}
-              disabled={!!chosen}
+              key={i}
+              data-picked={chosen === i || (chosen === undefined && picked === i)}
+              disabled={chosen !== undefined}
               onClick={() => {
-                setChosen(o.id);
-                onPick(o.id);
+                setChosen(i);
+                onPick(i);
               }}
-              className="answer-btn flex items-center gap-3 rounded-xl px-4 py-4 text-left text-[15px] font-bold leading-snug"
+              className="stage-btn animate-pop min-h-[54px] rounded-sm px-4 py-3 text-center text-[14.5px] font-bold leading-snug"
+              style={{ animationDelay: `${0.05 * i + 0.1}s` }}
             >
-              <span className="text-2xl">{o.emoji}</span>
-              <span>{o.label}</span>
+              {label}
             </button>
           ))}
         </div>
@@ -401,18 +408,17 @@ function NameStep({
           if (ok) onSubmit();
         }}
       >
-        <p className="text-center font-display text-[44px] leading-none">
-          LAST<span className="text-lilac-deep">!</span>
-        </p>
-        <h2 className="mt-5 text-center font-display text-[24px] leading-snug">
+        <SparkLine inset={22} />
+        <p className="glow mt-6 text-center font-display text-[22px]">LAST</p>
+        <h2 className="glow mt-3 text-center font-display text-[25px] leading-snug">
           데뷔 계약서에 사인할 시간!
           <br />
           나의 이름은?
         </h2>
-        <p className="mt-2 text-center text-sm text-ink/70">본명이나 닉네임을 적어 주세요. 활동명은 소속사가 지어 줄게요 😉</p>
+        <p className="mt-2 text-center text-[13px] text-white/75">본명이나 닉네임을 적어 주세요. 활동명은 소속사가 지어 줄게요</p>
 
-        <div className="relative mt-8 rounded-2xl border-2 border-ink bg-white p-5 hard-shadow">
-          <p className="text-xs font-bold tracking-widest text-ink/50">EXCLUSIVE CONTRACT</p>
+        <div className="relative mt-8 rounded-2xl border border-white/60 bg-white/95 p-5 text-ink shadow-[0_0_30px_rgba(155,108,255,0.6)]">
+          <p className="text-[11px] font-bold tracking-[0.3em] text-ink/45">EXCLUSIVE CONTRACT</p>
           <label className="mt-3 block text-sm font-bold" htmlFor="name">
             성명 (서명)
           </label>
@@ -422,15 +428,16 @@ function NameStep({
             onChange={(e) => onName(e.target.value.slice(0, 12))}
             placeholder="예) 김하늘"
             autoComplete="nickname"
-            autoFocus
             className="mt-2 w-full border-b-2 border-ink bg-transparent pb-2 font-display text-[28px] outline-none placeholder:text-ink/25"
           />
           <p className="mt-2 text-right text-xs text-ink/50">{name.length}/12</p>
-          <Star className="sticker absolute -right-4 -top-5 h-12 w-12 rotate-12" color="var(--pink)" />
+          <span className="absolute -right-2 -top-3 rotate-12 rounded-md bg-pink px-2 py-1 text-[11px] font-black text-white shadow">
+            SIGN HERE
+          </span>
         </div>
 
         <div className="flex-1" />
-        <button type="submit" disabled={!ok} className="cta mt-8 w-full py-4 font-display text-xl">
+        <button type="submit" disabled={!ok} className="cta mt-8 w-full rounded-xl py-4 font-display text-xl">
           데뷔하기 🎤
         </button>
       </form>
@@ -445,7 +452,7 @@ const LOADING_STEPS = [
   "💡 조명 감독님이 조명 세팅 중…",
   "🎶 타이틀곡 녹음 중…",
   "📝 소속사가 그룹명 회의 중…",
-  "📸 데뷔 티저 촬영 중…",
+  "🪄 응원봉 디자인 중…",
   "✨ 엔딩 요정 표정 연습 중…",
 ];
 
@@ -455,37 +462,40 @@ function Loading({ photo }: { photo: string | null }) {
     const id = window.setInterval(() => setT((v) => v + 1), 1000);
     return () => window.clearInterval(id);
   }, []);
-  // 약 90초 기준으로 천천히 차오르다 95%에서 멈춰요
-  const pct = Math.min(95, Math.round(100 * (1 - Math.exp(-t / 40))));
-  const msg = LOADING_STEPS[Math.floor(t / 6) % LOADING_STEPS.length];
+  // 약 40초 기준으로 차오르다 95%에서 멈춰요
+  const pct = Math.min(95, Math.round(100 * (1 - Math.exp(-t / 18))));
+  const msg = LOADING_STEPS[Math.floor(t / 4) % LOADING_STEPS.length];
 
   return (
-    <div className="flex flex-1 flex-col items-center justify-center px-6 py-14 text-center">
-      <p className="font-display text-lg tracking-[0.25em] text-lilac-deep">NOW LOADING</p>
-      <h2 className="mt-2 font-display text-[30px]">데뷔 준비 중</h2>
+    <div className="flex flex-1 flex-col items-center justify-center px-6 py-12 text-center">
+      <p className="text-[13px] font-bold tracking-[0.35em] text-lilac">NOW LOADING</p>
+      <h2 className="glow mt-2 font-display text-[30px]">데뷔 무대 준비 중</h2>
 
-      <div className="relative mt-10 h-64 w-48">
-        <div className="absolute inset-0 rotate-[-4deg] overflow-hidden rounded-[22px] border-2 border-ink bg-white p-2 hard-shadow">
+      <div className="relative mt-8 h-64 w-48">
+        <div className="absolute inset-0 overflow-hidden rounded-2xl border-2 border-white p-1.5 shadow-[0_0_36px_rgba(155,108,255,0.8)]">
           {photo && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={photo} alt="" className="h-full w-full rounded-[14px] object-cover opacity-90 saturate-50" />
+            <img src={photo} alt="" className="h-full w-full rounded-xl object-cover opacity-80 saturate-50" />
           )}
           <div className="animate-sweep absolute inset-x-0 -top-10 mx-auto h-[140%] w-24 bg-gradient-to-b from-white/80 to-transparent [clip-path:polygon(40%_0,60%_0,100%_100%,0_100%)]" />
         </div>
-        <Star className="sticker animate-twinkle absolute -left-5 -top-4 h-12 w-12" />
-        <Heart className="sticker animate-floaty absolute -right-6 top-16 h-11 w-11" />
-        <Sparkle className="sticker animate-twinkle absolute -bottom-3 -left-3 h-9 w-9" color="var(--mint)" style={{ animationDelay: "-0.7s" }} />
+        <Sparkle className="animate-twinkle absolute -left-5 -top-4 h-10 w-10" color="var(--butter)" />
+        <Sparkle className="animate-twinkle absolute -right-5 top-16 h-8 w-8" color="var(--pink)" style={{ animationDelay: "-0.6s" }} />
+        <Sparkle className="animate-twinkle absolute -bottom-3 -left-3 h-7 w-7" style={{ animationDelay: "-1.1s" }} />
       </div>
 
-      <p key={msg} className="mt-10 min-h-7 text-[17px] font-bold animate-pop">
+      <p key={msg} className="mt-9 min-h-7 text-[17px] font-bold animate-pop">
         {msg}
       </p>
-      <div className="mt-4 h-4 w-full max-w-[300px] overflow-hidden rounded-full border-2 border-ink bg-white">
-        <div className="h-full bg-pink transition-[width] duration-1000" style={{ width: `${pct}%` }} />
+      <div className="mt-4 h-3 w-full max-w-[300px] overflow-hidden rounded-full bg-white/15">
+        <div
+          className="h-full rounded-full bg-gradient-to-r from-pink via-violet to-blue-soft shadow-[0_0_10px_rgba(255,122,200,0.9)] transition-[width] duration-1000"
+          style={{ width: `${pct}%` }}
+        />
       </div>
       <p className="mt-2 text-sm font-bold">{pct}%</p>
-      <p className="mt-6 text-[13px] leading-relaxed text-ink/60">
-        데뷔 사진은 최대 2분 정도 걸려요.
+      <p className="mt-6 text-[13px] leading-relaxed text-white/65">
+        보통 30초~1분 정도 걸려요.
         <br />
         화면을 닫거나 새로고침하지 말아 주세요!
       </p>

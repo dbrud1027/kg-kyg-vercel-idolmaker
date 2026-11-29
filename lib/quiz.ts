@@ -1,107 +1,229 @@
 /**
- * 아이돌 메이커 질문지.
- * 각 선택지의 `en` 은 이미지/프로필 생성 프롬프트에 그대로 들어가는 설명이에요.
+ * 아이돌 메이커 질문지 — 보편적인 심리테스트 문항.
+ * 사용자는 일상 상황에 대한 답만 고르고, 각 답이 어떤 아이돌 설정으로 이어지는지는 숨겨져 있어요.
+ *  - `meaning`: 프로필 작성 모델에게 넘기는 한국어 의미 (화면에는 안 보여요)
+ *  - `en` / `enSolo`: 이미지 프롬프트용 영어 설명
  */
 
 export type Option = {
   id: string;
-  emoji: string;
   label: string;
-  /** 프롬프트용 영어 설명 */
+  meaning: string;
   en: string;
-};
-
-export type Question = {
-  id: QuestionId;
-  title: string;
-  sub?: string;
-  options: Option[];
+  enSolo?: string;
 };
 
 export type QuestionId = "debut" | "concept" | "position" | "personality" | "stage";
 export type Answers = Record<QuestionId, string>;
 
-export const DEBUT: Question = {
-  id: "debut",
-  title: "연습생 5년 차, 드디어 데뷔 확정!\n대표님이 부르더니 이렇게 말한다",
-  options: [
-    { id: "group", emoji: "👯", label: "\"너는 그룹의 한 조각이 될 거야. 멤버들이랑 같이 빛나 봐!\"", en: "a member of a K-pop idol group" },
-    { id: "solo", emoji: "🎤", label: "\"무대는 오직 너 혼자. 솔로로 간다.\"", en: "a K-pop solo artist" },
-  ],
+export type Question = {
+  id: QuestionId;
+  title: string;
+  options: Option[];
 };
 
-export const CONCEPT: Question = {
-  id: "concept",
-  title: "데뷔 앨범 컨셉 회의 날,\n내가 화이트보드에 적은 단어는?",
-  options: [
-    { id: "teen", emoji: "🫧", label: "청량 하이틴 — 교복, 여름, 첫사랑", en: "fresh, sparkling summer high-teen concept: preppy school-inspired stage outfits, mint/sky-blue and white palette, bright sunny stage" },
-    { id: "cute", emoji: "🎀", label: "러블리 큐트 — 리본, 하트, 애교 폭발", en: "lovely, cute concept: ribbons, frills and heart details, pastel pink and cream palette, sweet glossy makeup" },
-    { id: "kitsch", emoji: "💿", label: "키치 Y2K — 반짝이, 스티커, 힙한 장난기", en: "kitsch Y2K concept: playful mismatched colorful outfits, chrome and glitter accessories, sticker-like props, bold candy colors" },
-    { id: "dark", emoji: "🖤", label: "다크 카리스마 — 블랙, 레더, 강렬한 눈빛", en: "dark charismatic concept: black leather and harness details, silver chains, smoky makeup, dramatic red and black lighting" },
-    { id: "crush", emoji: "🔥", label: "걸크러시·힙합 — 스트릿, 자신감 만렙", en: "confident hip-hop street concept: oversized streetwear and cargo pieces, layered chains, bold neon graffiti stage" },
-    { id: "dreamy", emoji: "🌙", label: "몽환 판타지 — 요정, 별빛, 신비로움", en: "dreamy fantasy concept: ethereal sheer and pearl-embellished outfits, soft lavender and silver palette, starlight and mist on stage" },
-  ],
-};
-
-const GROUP_POSITIONS: Option[] = [
-  { id: "leader", emoji: "👑", label: "리더 — 멤버들을 이끄는 든든한 기둥", en: "the leader" },
-  { id: "vocal", emoji: "🎶", label: "메인보컬 — 고음 파트는 내 거", en: "the main vocalist" },
-  { id: "dancer", emoji: "💃", label: "메인댄서 — 센터에서 독무 담당", en: "the main dancer" },
-  { id: "rapper", emoji: "🎧", label: "메인래퍼 — 킬링 파트 랩 담당", en: "the main rapper" },
-  { id: "visual", emoji: "✨", label: "비주얼·센터 — 얼굴이 곧 장르", en: "the visual and center" },
-  { id: "maknae", emoji: "🍼", label: "막내 — 형/언니들의 귀염둥이", en: "the youngest member (maknae)" },
+export const QUESTIONS: Question[] = [
+  {
+    id: "debut",
+    title: "어려운 과제가 주어졌다.\n나는 어떻게 해결할까?",
+    options: [
+      {
+        id: "group",
+        label: "여럿이 머리를 맞대야 답이 나오지! 같이 헤쳐 나가는 게 좋아",
+        meaning: "그룹 아이돌 (함께할 때 빛나는 타입)",
+        en: "a member of a K-pop idol group",
+      },
+      {
+        id: "group",
+        label: "역할을 나눠서 각자 잘하는 걸 맡으면 최고의 결과가 나와",
+        meaning: "그룹 아이돌 (팀워크형)",
+        en: "a member of a K-pop idol group",
+      },
+      {
+        id: "solo",
+        label: "혼자 집중해야 속도도 나고 결과도 내 스타일대로 나와",
+        meaning: "솔로 아티스트 (혼자 무대를 채우는 타입)",
+        en: "a K-pop solo artist",
+      },
+      {
+        id: "solo",
+        label: "일단 내 방식대로 끝까지 밀어붙여 본다",
+        meaning: "솔로 아티스트 (자기 색이 뚜렷한 타입)",
+        en: "a K-pop solo artist",
+      },
+    ],
+  },
+  {
+    id: "concept",
+    title: "갑자기 생긴 3일의 휴가!\n가장 끌리는 여행지는?",
+    options: [
+      {
+        id: "teen",
+        label: "파도 소리 들리는 여름 바닷가",
+        meaning: "청량 하이틴 컨셉",
+        en: "fresh, sparkling summer high-teen concept: preppy school-inspired stage outfits, mint/sky-blue and white palette, bright sunny stage",
+      },
+      {
+        id: "cute",
+        label: "예쁜 디저트 카페 투어",
+        meaning: "러블리 큐트 컨셉",
+        en: "lovely, cute concept: ribbons, frills and heart details, pastel pink and cream palette, sweet glossy makeup",
+      },
+      {
+        id: "kitsch",
+        label: "빈티지 소품샵과 오락실 골목",
+        meaning: "키치 Y2K 컨셉",
+        en: "kitsch Y2K concept: playful mismatched colorful outfits, chrome and glitter accessories, bold candy colors",
+      },
+      {
+        id: "dark",
+        label: "비 오는 밤, 네온 가득한 도시",
+        meaning: "다크 카리스마 컨셉",
+        en: "dark charismatic concept: black leather and harness details, silver chains, smoky makeup, dramatic red and black lighting",
+      },
+      {
+        id: "crush",
+        label: "음악이 쾅쾅 울리는 스트릿 페스티벌",
+        meaning: "걸크러시·힙합 컨셉",
+        en: "confident hip-hop street concept: oversized streetwear and cargo pieces, layered chains, bold neon graffiti stage",
+      },
+      {
+        id: "dreamy",
+        label: "별이 쏟아지는 사막 캠핑",
+        meaning: "몽환 판타지 컨셉",
+        en: "dreamy fantasy concept: ethereal sheer and pearl-embellished outfits, soft lavender and silver palette, starlight and mist on stage",
+      },
+    ],
+  },
+  {
+    id: "position",
+    title: "친구들이랑 노래방에 갔다.\n나는 주로?",
+    options: [
+      {
+        id: "leader",
+        label: "방 잡고 시간 체크하고, 다들 한 곡씩 부르게 챙긴다",
+        meaning: "리더 (솔로라면 무대를 직접 이끄는 올라운더)",
+        en: "the leader",
+        enSolo: "an all-rounder who leads every part of their own stage",
+      },
+      {
+        id: "vocal",
+        label: "고음 나오는 곡은 무조건 내 차례",
+        meaning: "메인보컬",
+        en: "the main vocalist",
+        enSolo: "a powerhouse vocalist",
+      },
+      {
+        id: "dancer",
+        label: "노래보다 안무 따라 하는 게 더 신난다",
+        meaning: "메인댄서",
+        en: "the main dancer",
+        enSolo: "a performance-focused dancer",
+      },
+      {
+        id: "rapper",
+        label: "빠른 랩 파트를 기가 막히게 소화한다",
+        meaning: "메인래퍼",
+        en: "the main rapper",
+        enSolo: "a rapper and self-producer",
+      },
+      {
+        id: "visual",
+        label: "노래는 몰라도 사진은 내가 제일 잘 나온다",
+        meaning: "비주얼·센터",
+        en: "the visual and center",
+        enSolo: "a visual-centric artist",
+      },
+      {
+        id: "maknae",
+        label: "탬버린 흔들며 분위기 띄우는 귀염둥이",
+        meaning: "막내 (솔로라면 사랑스러운 매력 담당)",
+        en: "the youngest member (maknae)",
+        enSolo: "a charming, playful artist",
+      },
+    ],
+  },
+  {
+    id: "personality",
+    title: "단톡방에 메시지가 300개 쌓였다.\n나는?",
+    options: [
+      {
+        id: "bright",
+        label: "이미 그중 100개는 내가 보낸 거다",
+        meaning: "쉬지 않고 떠드는 분위기 메이커",
+        en: "bright, energetic mood-maker",
+      },
+      {
+        id: "shy",
+        label: "조용히 다 읽고… 이모티콘 하나 보낸다",
+        meaning: "평소엔 수줍지만 무대에선 돌변하는 타입",
+        en: "shy off stage, but transforms completely on stage",
+      },
+      {
+        id: "chic",
+        label: "필요한 말만 짧게. 'ㅇㅋ'",
+        meaning: "시크하지만 알고 보면 츤데레",
+        en: "chic and reserved, secretly warm-hearted",
+      },
+      {
+        id: "quirky",
+        label: "흐름 끊고 갑자기 웃긴 짤 투척",
+        meaning: "엉뚱한 4차원",
+        en: "quirky, unpredictable free spirit",
+      },
+      {
+        id: "caring",
+        label: "누가 아프다는 말에 바로 약 챙겨 줄 사람 찾는다",
+        meaning: "다정하게 모두를 챙기는 타입",
+        en: "warm, caring person who looks after everyone",
+      },
+    ],
+  },
+  {
+    id: "stage",
+    title: "생각만 해도\n가장 가슴 뛰는 순간은?",
+    options: [
+      {
+        id: "stadium",
+        label: "수만 명이 내 이름을 한목소리로 부를 때",
+        meaning: "월드투어 스타디움 콘서트가 데뷔 무대",
+        en: "a world-tour stadium concert stage, an endless sea of glowing lightsticks behind, massive spotlights",
+      },
+      {
+        id: "awards",
+        label: "모두의 박수 속에서 트로피를 들어 올릴 때",
+        meaning: "연말 시상식 특별 무대가 데뷔 무대",
+        en: "a grand year-end awards show stage with pyrotechnics, golden lights and huge production",
+      },
+      {
+        id: "mv",
+        label: "영화 같은 장면 속 주인공이 됐을 때",
+        meaning: "뮤직비디오 세트가 데뷔 무대",
+        en: "a cinematic music video set with dramatic art-directed lighting and props",
+      },
+      {
+        id: "musicshow",
+        label: "매주 보던 TV 프로그램에 내가 나올 때",
+        meaning: "음악방송 무대가 데뷔 무대",
+        en: "a weekly TV music show stage with LED screens, colorful spotlights and confetti",
+      },
+    ],
+  },
 ];
 
-const SOLO_POSITIONS: Option[] = [
-  { id: "vocal", emoji: "🎶", label: "보컬 — 라이브로 귀 호강시키는 음색 장인", en: "a powerhouse vocalist" },
-  { id: "dancer", emoji: "💃", label: "퍼포먼스 — 춤선 하나로 무대 장악", en: "a performance-focused dancer" },
-  { id: "rapper", emoji: "🎧", label: "랩·프로듀싱 — 작사·작곡까지 직접", en: "a rapper and self-producer" },
-  { id: "allround", emoji: "🌟", label: "올라운더 — 노래·춤·비주얼 다 됨", en: "an all-rounder (vocals, dance and visuals)" },
-];
+export const QUESTION_COUNT = QUESTIONS.length;
 
-export function positionQuestion(debut: string | undefined): Question {
-  return debut === "solo"
-    ? { id: "position", title: "솔로 가수 나의 최강 무기는?", options: SOLO_POSITIONS }
-    : { id: "position", title: "첫 단체 연습 날,\n자연스럽게 맡게 된 내 포지션은?", options: GROUP_POSITIONS };
-}
-
-export const PERSONALITY: Question = {
-  id: "personality",
-  title: "음악방송 대기실,\n카메라가 꺼진 뒤 나는?",
-  options: [
-    { id: "bright", emoji: "☀️", label: "쉬지 않고 떠드는 대기실 분위기 메이커", en: "bright, energetic mood-maker who never stops talking" },
-    { id: "shy", emoji: "🫣", label: "구석에서 조용히… 근데 무대만 서면 돌변", en: "shy and quiet off stage, but transforms completely on stage" },
-    { id: "chic", emoji: "😎", label: "말수 적은 시크함, 알고 보면 츤데레", en: "chic and reserved, secretly a warm-hearted tsundere" },
-    { id: "quirky", emoji: "🛸", label: "혼자 이상한 춤 추는 4차원 엉뚱함", en: "quirky, unpredictable four-dimensional free spirit" },
-    { id: "caring", emoji: "🧸", label: "멤버들 간식 챙기는 다정한 엄마·아빠 담당", en: "warm, caring person who looks after everyone" },
-  ],
-};
-
-export const STAGE: Question = {
-  id: "stage",
-  title: "꿈에 그리던 데뷔 무대,\n어디서 첫 인사를 할까?",
-  options: [
-    { id: "musicshow", emoji: "📺", label: "음악방송 컴백 무대 — 엔딩 요정 클로즈업까지", en: "a weekly TV music show stage with LED screens, colorful spotlights and confetti" },
-    { id: "awards", emoji: "🏆", label: "연말 시상식 — 화려한 특별 무대", en: "a grand year-end awards show stage with pyrotechnics, golden lights and huge production" },
-    { id: "stadium", emoji: "🏟️", label: "월드투어 스타디움 — 끝없는 응원봉 물결", en: "a world-tour stadium concert stage, an endless sea of glowing lightsticks behind, massive spotlights" },
-    { id: "mv", emoji: "🎬", label: "뮤직비디오 세트 — 영화 같은 한 장면", en: "a cinematic music video set with dramatic art-directed lighting and props" },
-  ],
-};
-
-/** 화면에 보여 줄 질문 순서 (포지션 질문은 데뷔 형태에 따라 달라져요) */
-export function questionsFor(answers: Partial<Answers>): Question[] {
-  return [DEBUT, CONCEPT, positionQuestion(answers.debut), PERSONALITY, STAGE];
-}
-
-export const QUESTION_COUNT = 5;
+/** 답변은 질문별 선택지 '번호'로 주고받아요 (같은 id 를 가진 선택지가 있어서) */
+export type AnswerIndexes = Record<QuestionId, number>;
 
 /** 답변을 검증하고 선택지 객체로 바꿔요. 잘못되면 null */
 export function resolveAnswers(raw: unknown): Record<QuestionId, Option> | null {
   if (!raw || typeof raw !== "object") return null;
-  const a = raw as Partial<Answers>;
+  const a = raw as Partial<Record<QuestionId, unknown>>;
   const out: Partial<Record<QuestionId, Option>> = {};
-  for (const q of questionsFor(a)) {
-    const opt = q.options.find((o) => o.id === a[q.id]);
+  for (const q of QUESTIONS) {
+    const idx = a[q.id];
+    const opt = typeof idx === "number" ? q.options[idx] : undefined;
     if (!opt) return null;
     out[q.id] = opt;
   }
