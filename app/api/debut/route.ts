@@ -1,0 +1,66 @@
+import { mockProfile } from "@/lib/mock";
+import {
+  buildImagePrompt,
+  generateIdolImage,
+  generateProfile,
+  UserFacingError,
+} from "@/lib/openai";
+import { resolveAnswers } from "@/lib/quiz";
+import { checkRateLimit } from "@/lib/rateLimit";
+
+// 이미지 생성은 1~2분 걸릴 수 있어요.
+export const maxDuration = 300;
+
+const MAX_PHOTO_BYTES = 3 * 1024 * 1024;
+
+export async function POST(req: Request) {
+  try {
+    const body = (await req.json().catch(() => null)) as {
+      photo?: unknown;
+      answers?: unknown;
+      name?: unknown;
+    } | null;
+
+    const photo = typeof body?.photo === "string" ? body.photo : "";
+    if (!/^data:image\/(jpeg|png|webp);base64,/.test(photo))
+      throw new UserFacingError("사진을 다시 올려 주세요.");
+    if (photo.length * 0.75 > MAX_PHOTO_BYTES)
+      throw new UserFacingError("사진 용량이 너무 커요. 다른 사진으로 시도해 주세요.");
+
+    const name = typeof body?.name === "string" ? body.name.trim().slice(0, 20) : "";
+    if (!name) throw new UserFacingError("이름을 입력해 주세요.");
+
+    const answers = resolveAnswers(body?.answers);
+    if (!answers) throw new UserFacingError("답변이 올바르지 않아요. 처음부터 다시 해 주세요.");
+
+    // 로컬 화면 확인용: 업로드한 사진을 그대로 결과 이미지로 보여 줘요.
+    if (process.env.MOCK_DEBUT === "1" && process.env.NODE_ENV !== "production") {
+      await new Promise((r) => setTimeout(r, 2500));
+      return Response.json({ profile: mockProfile(name, answers.debut.id === "solo"), image: photo });
+    }
+
+    const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
+    if (!checkRateLimit(ip))
+      throw new UserFacingError("오늘 데뷔 신청이 너무 많았어요! 조금 쉬었다가 다시 해 주세요 🎤", 429);
+
+    const input = { name, photo, answers };
+    const profile = await generateProfile(input);
+    if (profile.subject === "none")
+      throw new UserFacingError("사진에서 얼굴을 찾지 못했어요. 사람이나 동물의 얼굴이 잘 보이는 사진으로 다시 올려 주세요!");
+
+    const image = await generateIdolImage(buildImagePrompt(input, profile), photo);
+
+    // 이미지 프롬프트용 필드는 응답에서 빼요.
+    const { visual: _visual, ...publicProfile } = profile;
+    void _visual;
+    return Response.json({ profile: publicProfile, image });
+  } catch (err) {
+    if (err instanceof UserFacingError)
+      return Response.json({ error: err.message }, { status: err.status });
+    console.error("[debut]", err);
+    return Response.json(
+      { error: "데뷔 준비 중에 문제가 생겼어요. 잠시 후 다시 시도해 주세요." },
+      { status: 500 },
+    );
+  }
+}
