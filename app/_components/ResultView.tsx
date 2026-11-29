@@ -182,7 +182,7 @@ export default function ResultView({
             </div>
           </div>
           <div className="mt-3 flex flex-wrap justify-center gap-1.5">
-            {[...p.concept.keywords, ...p.personality].map((k) => (
+            {Array.from(new Set([...p.concept.keywords, ...p.personality])).map((k) => (
               <span key={k} className="chip">
                 #{k}
               </span>
