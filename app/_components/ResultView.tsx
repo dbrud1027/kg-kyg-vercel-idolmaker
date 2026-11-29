@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import Discs from "./Discs";
 import RankChart from "./RankChart";
 import { drawShareCard } from "./shareCard";
-import { Heart, Lightstick, Sparkle, Star } from "./Stickers";
+import { FRAME_INSET, FRAME_SRC, pickFrame, type FrameId } from "./frames";
+import { Lightstick, Sparkle } from "./Stickers";
 import type { DebutResult } from "./types";
 
 /** ✦ ─── 제목 ─── ✦ 무대 느낌 섹션 제목 */
@@ -48,51 +49,57 @@ function NewsTicker({ items }: { items: string[] }) {
   );
 }
 
-/** 아이돌 포토카드 탑로더 느낌 프레임 */
-function Toploader({ image, alt, color, stageName, position }: { image: string; alt: string; color: string; stageName: string; position: string }) {
+/** 폴꾸 포토카드: 사진 위에 컬러별 데코 스티커 오버레이(GPT 생성 PNG)를 얹어요. 파츠가 사진 밖으로 튀어나가요. */
+function Toploader({
+  image,
+  alt,
+  color,
+  frame,
+  stageName,
+  position,
+}: {
+  image: string;
+  alt: string;
+  color: string;
+  frame: FrameId;
+  stageName: string;
+  position: string;
+}) {
   return (
-    <div className="relative mx-auto mt-6 w-full max-w-[340px] animate-pop">
+    <div className="relative mx-auto mt-4 w-full max-w-[400px] animate-pop">
       {/* 바깥 네온 */}
       <div
-        className="absolute -inset-2 rounded-[34px] opacity-80 blur-xl"
+        className="absolute inset-x-[16%] inset-y-[14%] rounded-[24px] opacity-75 blur-2xl"
         style={{ background: `conic-gradient(from 0deg, ${color}, #ff7ac8, #9b6cff, #6f8cff, ${color})` }}
         aria-hidden
       />
-      {/* 탑로더 (투명 플라스틱 케이스) */}
-      <div className="toploader relative rounded-[28px] p-3.5">
-        {/* 위쪽 손가락 홈 */}
-        <span className="absolute left-1/2 top-0 z-10 h-3 w-16 -translate-x-1/2 rounded-b-full bg-night/80 shadow-[inset_0_-1px_0_rgba(255,255,255,0.5)]" aria-hidden />
-        {/* 큐빅 테두리 */}
-        <div className="rhinestones pointer-events-none absolute inset-[5px] rounded-[23px]" aria-hidden />
+      <div className="relative aspect-[2/3] w-full">
         {/* 포토카드 */}
-        <div className="relative overflow-hidden rounded-[16px] border-[5px] border-white bg-white shadow-[0_4px_18px_rgba(0,0,0,0.35)]">
+        <div
+          className="absolute overflow-hidden rounded-[14px] border-[5px] border-white bg-white shadow-[0_6px_22px_rgba(0,0,0,0.45)]"
+          style={{ left: `${FRAME_INSET[frame].x}%`, right: `${FRAME_INSET[frame].x}%`, top: `${FRAME_INSET[frame].y}%`, bottom: `${FRAME_INSET[frame].y}%` }}
+        >
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={image} alt={alt} className="aspect-[2/3] w-full object-cover" />
-          <span className="absolute right-2.5 top-2.5 rounded-md bg-red-500 px-2 py-0.5 text-[10px] font-black tracking-wider text-white">
-            ● LIVE
-          </span>
-          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent px-4 pb-3.5 pt-14 text-white">
-            <p className="glow font-display text-[34px] leading-none">{stageName}</p>
-            <p className="mt-1 text-[12.5px] font-bold text-white/90">{position}</p>
-          </div>
-          {/* 홀로그램 반사광 */}
+          <img src={image} alt={alt} className="h-full w-full object-cover" />
           <div className="holo-sheen pointer-events-none absolute inset-0" aria-hidden />
         </div>
-        {/* 플라스틱 광택 */}
-        <div className="pointer-events-none absolute inset-0 rounded-[28px] bg-[linear-gradient(125deg,rgba(255,255,255,0.45)_0%,rgba(255,255,255,0)_22%,rgba(255,255,255,0)_70%,rgba(255,255,255,0.25)_100%)]" aria-hidden />
+        {/* 데코 스티커 오버레이 */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={FRAME_SRC[frame]}
+          alt=""
+          aria-hidden
+          className="pointer-events-none absolute inset-0 h-full w-full select-none object-fill drop-shadow-[0_3px_5px_rgba(0,0,0,0.4)]"
+        />
+        <Sparkle className="animate-twinkle absolute -right-2 top-[8%] h-8 w-8" color="var(--butter)" />
+        <Sparkle className="animate-twinkle absolute -left-2 top-[46%] h-6 w-6" style={{ animationDelay: "-0.7s" }} />
+        <Sparkle className="animate-twinkle absolute bottom-[6%] -right-1 h-6 w-6" color="var(--pink)" style={{ animationDelay: "-1.3s" }} />
       </div>
-
-      {/* 데코 스티커 */}
-      <Star className="animate-floaty absolute -left-5 -top-4 h-12 w-12 drop-shadow-[0_0_8px_rgba(255,232,115,0.9)]" style={{ ["--r" as string]: "-14deg" }} />
-      <Heart className="animate-floaty absolute -right-4 top-16 h-11 w-11 drop-shadow-[0_0_8px_rgba(255,122,200,0.9)]" style={{ ["--r" as string]: "12deg", animationDelay: "-1s" }} />
-      <Heart className="animate-floaty absolute -left-3 bottom-28 h-8 w-8" color="var(--lilac)" style={{ ["--r" as string]: "-10deg", animationDelay: "-1.8s" }} />
-      <Sparkle className="animate-twinkle absolute -right-3 -top-3 h-9 w-9" color="var(--butter)" />
-      <Sparkle className="animate-twinkle absolute -right-5 bottom-20 h-7 w-7" style={{ animationDelay: "-0.6s" }} />
-      <Sparkle className="animate-twinkle absolute -bottom-3 left-10 h-8 w-8" color="var(--pink)" style={{ animationDelay: "-1.2s" }} />
-      <Sparkle className="animate-twinkle absolute -left-4 top-1/2 h-6 w-6" color="var(--mint)" style={{ animationDelay: "-0.3s" }} />
-      <span className="absolute -bottom-3 right-6 rotate-[-6deg] rounded-full border-2 border-white bg-gradient-to-r from-pink to-violet px-3 py-1 font-display text-[13px] shadow-[0_0_14px_rgba(255,122,200,0.8)]">
-        DEBUT ♡
-      </span>
+      {/* 이름표 */}
+      <div className="relative z-10 mx-auto -mt-[8%] w-fit rounded-full border-2 border-white bg-gradient-to-r from-pink via-violet to-blue-soft px-5 py-1.5 text-center shadow-[0_0_18px_rgba(255,122,200,0.7)]">
+        <span className="glow font-display text-[22px] leading-none">{stageName}</span>
+        <span className="ml-2 text-[12px] font-bold text-white/90">{position}</span>
+      </div>
     </div>
   );
 }
@@ -240,7 +247,14 @@ export default function ResultView({
         <p className="mt-1 font-display text-lg text-white/85">{p.actName}</p>
       </div>
 
-      <Toploader image={image} alt={`${p.stageName}의 데뷔 무대 사진`} color={color} stageName={p.stageName} position={p.position.title} />
+      <Toploader
+        image={image}
+        alt={`${p.stageName}의 데뷔 무대 사진`}
+        color={color}
+        frame={pickFrame(color, concept)}
+        stageName={p.stageName}
+        position={p.position.title}
+      />
 
       <NewsTicker items={p.headlines} />
       <p className="glow-soft mt-3 break-keep text-center text-[14px] font-bold italic text-white/90">“{p.greeting}”</p>
