@@ -14,12 +14,7 @@ env:
   - variable: ADMIN_PASSWORD
     secret: ADMIN_PASSWORD
     availability: [RUNTIME]
-  - variable: KV_REST_API_URL
-    secret: KV_REST_API_URL
-    availability: [RUNTIME]
-  - variable: KV_REST_API_TOKEN
-    secret: KV_REST_API_TOKEN
-    availability: [RUNTIME]
+  # Upstash(통계·질문 편집 저장)는 Firebase 버전에서는 쓰지 않아요 → 기본 질문으로 동작, 통계 미저장
 
   # 일반 설정
   - variable: OPENAI_IMAGE_MODEL
