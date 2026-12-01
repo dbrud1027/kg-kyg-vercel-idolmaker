@@ -69,10 +69,10 @@
 
 ## 배포 (Firebase App Hosting)
 
-- 주소: https://idolmaker--kg-kyg-deploy.asia-east1.hosted.app
+- 주소: https://kg-kyg-deploy.web.app (Firebase Hosting → App Hosting 서버로 연결, 원래 주소 https://idolmaker--kg-kyg-deploy.asia-east1.hosted.app 도 동작)
 - 비밀값은 Cloud Secret Manager 에 저장: `firebase apphosting:secrets:set OPENAI_API_KEY` (`ADMIN_PASSWORD` 도 같은 방식)
-- 배포: `firebase deploy --only apphosting,firestore:rules`
-- 설정 파일: `firebase.json`, `.firebaserc`, `apphosting.yaml`, `firestore.rules`
+- 배포: `firebase deploy --only apphosting,hosting,firestore:rules` (Hosting 도 같이 배포해야 web.app 캐시가 새로 고쳐져요)
+- 설정 파일: `firebase.json`, `.firebaserc`, `apphosting.yaml`, `firestore.rules`, `hosting-public/`
 - 서비스 계정 키는 `secret-key/` 폴더에 두고, git·업로드에서 모두 제외돼요.
 
 ## 기술 스택

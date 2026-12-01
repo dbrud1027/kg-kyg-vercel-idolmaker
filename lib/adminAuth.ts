@@ -4,7 +4,8 @@ import { cookies } from "next/headers";
 /**
  * 관리자 인증: ADMIN_PASSWORD 환경 변수와 비교하고, 맞으면 서명된 쿠키(12시간)를 줘요.
  */
-export const ADMIN_COOKIE = "idolmaker_admin";
+// Firebase Hosting 은 "__session" 이름의 쿠키만 서버로 전달해요
+export const ADMIN_COOKIE = "__session";
 const TTL_MS = 12 * 60 * 60 * 1000;
 
 function secret() {

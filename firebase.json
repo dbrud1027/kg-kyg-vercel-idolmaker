@@ -14,12 +14,30 @@
         ".env.local",
         ".env.*.local",
         ".claude",
-        "firestore.rules"
+        "firestore.rules",
+        "hosting-public"
       ]
     }
   ],
   "firestore": {
     "database": "(default)",
     "rules": "firestore.rules"
+  },
+  "hosting": {
+    "site": "kg-kyg-deploy",
+    "public": "hosting-public",
+    "ignore": [
+      "firebase.json",
+      "**/.*"
+    ],
+    "rewrites": [
+      {
+        "source": "**",
+        "run": {
+          "serviceId": "idolmaker",
+          "region": "asia-east1"
+        }
+      }
+    ]
   }
 }
