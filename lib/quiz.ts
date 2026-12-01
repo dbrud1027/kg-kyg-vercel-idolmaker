@@ -1,6 +1,6 @@
 /**
  * 아이돌 메이커 질문지.
- * - 기본 질문 5개(DEFAULT_QUESTIONS)는 코드에 있고, 관리자가 편집하면 저장소(Upstash Redis)의 버전을 써요.
+ * - 기본 질문 5개(DEFAULT_QUESTIONS)는 코드에 있고, 관리자가 편집하면 저장소(Firestore)의 버전을 써요.
  * - 질문의 role 이 핵심 설정(debut/concept/position/personality/stage)이면 답변의 value 가 결과의 뼈대를 정해요.
  * - role 이 "extra"(관리자가 추가한 질문)면 답변의 meaning 을 프로필 작성 AI 가 참고만 해요.
  */

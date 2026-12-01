@@ -1,33 +1,48 @@
-import { Redis } from "@upstash/redis";
+import { cert, getApps, initializeApp, type App } from "firebase-admin/app";
+import { getFirestore, type Firestore } from "firebase-admin/firestore";
 import { DEFAULT_QUESTIONS, type Question } from "./quiz";
 
 /**
- * Upstash Redis 저장소. Vercel → Storage 에서 Upstash 를 연결하면
- * KV_REST_API_URL / KV_REST_API_TOKEN (또는 UPSTASH_REDIS_REST_URL / TOKEN) 이 자동으로 들어와요.
- * 연결 전에는 기본 질문으로 동작하고 통계는 저장하지 않아요.
+ * Firestore 저장소 (질문 편집본, 데뷔 결과 통계).
+ * - Firebase App Hosting: 서버의 기본 서비스 계정으로 자동 인증돼요 (키 필요 없음).
+ * - 로컬 개발: .env.local 의 GOOGLE_APPLICATION_CREDENTIALS 가 서비스 계정 키 파일을 가리키면 돼요.
+ * - 다른 곳(Vercel 등): FIREBASE_SERVICE_ACCOUNT 에 서비스 계정 JSON 을 넣으면 동작해요.
+ * 아무 인증 정보도 없으면 기본 질문으로 동작하고 통계는 저장하지 않아요.
  */
-let redis: Redis | null | undefined;
-function getRedis(): Redis | null {
-  if (redis !== undefined) return redis;
-  const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
-  const token = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
-  redis = url && token ? new Redis({ url, token }) : null;
-  return redis;
+let db: Firestore | null | undefined;
+
+function getDb(): Firestore | null {
+  if (db !== undefined) return db;
+  const inline = process.env.FIREBASE_SERVICE_ACCOUNT;
+  const hasAdc = !!(process.env.FIREBASE_CONFIG || process.env.GOOGLE_APPLICATION_CREDENTIALS || process.env.K_SERVICE);
+  if (!inline && !hasAdc) return (db = null);
+  try {
+    let app: App;
+    if (getApps().length) app = getApps()[0];
+    else if (inline) app = initializeApp({ credential: cert(JSON.parse(inline)) });
+    else app = initializeApp();
+    db = getFirestore(app);
+  } catch (err) {
+    console.error("[store] Firestore 초기화 실패", err);
+    db = null;
+  }
+  return db;
 }
 
 export function hasStore() {
-  return getRedis() !== null;
+  return getDb() !== null;
 }
 
-const QUESTIONS_KEY = "idolmaker:questions";
-const RESULTS_KEY = "idolmaker:results";
+const QUESTIONS_DOC = "config/questions";
+const RESULTS = "results";
 const MAX_RESULTS = 2000;
 
 export async function getQuestions(): Promise<Question[]> {
-  const r = getRedis();
-  if (!r) return DEFAULT_QUESTIONS;
+  const d = getDb();
+  if (!d) return DEFAULT_QUESTIONS;
   try {
-    const saved = await r.get<Question[]>(QUESTIONS_KEY);
+    const snap = await d.doc(QUESTIONS_DOC).get();
+    const saved = snap.exists ? (snap.data()?.questions as Question[] | undefined) : undefined;
     return Array.isArray(saved) && saved.length ? saved : DEFAULT_QUESTIONS;
   } catch (err) {
     console.error("[store] getQuestions", err);
@@ -36,15 +51,15 @@ export async function getQuestions(): Promise<Question[]> {
 }
 
 export async function saveQuestions(questions: Question[]) {
-  const r = getRedis();
-  if (!r) throw new Error("저장소(Upstash Redis)가 연결되지 않았어요.");
-  await r.set(QUESTIONS_KEY, questions);
+  const d = getDb();
+  if (!d) throw new Error("저장소(Firestore)가 연결되지 않았어요.");
+  await d.doc(QUESTIONS_DOC).set({ questions, updatedAt: Date.now() });
 }
 
 export async function resetQuestions() {
-  const r = getRedis();
-  if (!r) throw new Error("저장소(Upstash Redis)가 연결되지 않았어요.");
-  await r.del(QUESTIONS_KEY);
+  const d = getDb();
+  if (!d) throw new Error("저장소(Firestore)가 연결되지 않았어요.");
+  await d.doc(QUESTIONS_DOC).delete();
 }
 
 /** 통계용 결과 기록 (사진·생성 이미지는 저장하지 않아요) */
@@ -68,33 +83,31 @@ export type ResultRecord = {
 };
 
 export async function recordResult(rec: ResultRecord) {
-  const r = getRedis();
-  if (!r) return;
+  const d = getDb();
+  if (!d) return;
   try {
-    await r.lpush(RESULTS_KEY, JSON.stringify(rec));
-    await r.ltrim(RESULTS_KEY, 0, MAX_RESULTS - 1);
+    await d.collection(RESULTS).add(rec);
   } catch (err) {
     console.error("[store] recordResult", err);
   }
 }
 
 export async function getResults(): Promise<ResultRecord[]> {
-  const r = getRedis();
-  if (!r) return [];
-  const rows = await r.lrange<string | ResultRecord>(RESULTS_KEY, 0, MAX_RESULTS - 1);
-  return rows
-    .map((row) => {
-      try {
-        return typeof row === "string" ? (JSON.parse(row) as ResultRecord) : row;
-      } catch {
-        return null;
-      }
-    })
-    .filter((x): x is ResultRecord => !!x);
+  const d = getDb();
+  if (!d) return [];
+  const snap = await d.collection(RESULTS).orderBy("at", "desc").limit(MAX_RESULTS).get();
+  return snap.docs.map((doc) => doc.data() as ResultRecord);
 }
 
 export async function clearResults() {
-  const r = getRedis();
-  if (!r) throw new Error("저장소(Upstash Redis)가 연결되지 않았어요.");
-  await r.del(RESULTS_KEY);
+  const d = getDb();
+  if (!d) throw new Error("저장소(Firestore)가 연결되지 않았어요.");
+  // 500개씩 나눠서 지워요 (Firestore 일괄 처리 한도)
+  for (;;) {
+    const snap = await d.collection(RESULTS).limit(400).get();
+    if (snap.empty) break;
+    const batch = d.batch();
+    snap.docs.forEach((doc) => batch.delete(doc.ref));
+    await batch.commit();
+  }
 }

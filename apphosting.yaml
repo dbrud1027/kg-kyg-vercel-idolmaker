@@ -14,7 +14,7 @@ env:
   - variable: ADMIN_PASSWORD
     secret: ADMIN_PASSWORD
     availability: [RUNTIME]
-  # Upstash(통계·질문 편집 저장)는 Firebase 버전에서는 쓰지 않아요 → 기본 질문으로 동작, 통계 미저장
+  # 데이터베이스(Firestore)는 App Hosting 서버의 기본 서비스 계정으로 자동 인증돼요 (별도 값 필요 없음)
 
   # 일반 설정
   - variable: OPENAI_IMAGE_MODEL

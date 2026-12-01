@@ -47,29 +47,37 @@
 
 ## 환경 변수
 
-| 이름 | 필수 | 기본값 |
+| 이름 | 필수 | 설명 |
 | --- | --- | --- |
-| `OPENAI_API_KEY` | ✅ | |
-| `OPENAI_IMAGE_MODEL` | | `gpt-image-2.5-sunburst` |
-| `OPENAI_IMAGE_QUALITY` | | `medium` (`low`~`max`) |
-| `OPENAI_TEXT_MODEL` | | `gpt-5.4-mini` |
-| `RATE_LIMIT_PER_HOUR` | | `5` (IP당, 서버 인스턴스별) |
-| `MOCK_DEBUT` | | 로컬에서 `1`이면 API 호출 없이 샘플 결과 (배포 환경에선 무시) |
+| `OPENAI_API_KEY` | ✅ | OpenAI API 키 |
+| `ADMIN_PASSWORD` | 관리자 페이지 사용 시 | 관리자 비밀번호 |
+| `GOOGLE_APPLICATION_CREDENTIALS` | 로컬 개발 시 | Firestore 용 서비스 계정 키 파일 경로 (App Hosting 에서는 필요 없음) |
+| `OPENAI_IMAGE_MODEL` / `OPENAI_IMAGE_QUALITY` / `OPENAI_TEXT_MODEL` | | 기본값 `gpt-image-2.5-sunburst` / `medium` / `gpt-5.4-mini` |
+| `RATE_LIMIT_PER_HOUR` | | IP당 시간당 생성 횟수 (기본 5) |
+| `MOCK_DEBUT` | | 로컬에서 `1`이면 API 호출 없이 샘플 결과 |
+
+## 데이터베이스 (Firestore)
+
+- `config/questions`: 관리자가 편집한 질문 목록 (없으면 코드의 기본 질문)
+- `results`: 데뷔 결과 통계 (사진·생성 이미지는 저장하지 않음)
+- 서버(Admin SDK)만 접근하고, 브라우저 직접 접근은 `firestore.rules` 로 모두 막아 둠
 
 ## 로컬 실행
 
-1. `.env.local`에 `OPENAI_API_KEY=` 값을 넣습니다.
+1. `.env.local` 에 `OPENAI_API_KEY`, `ADMIN_PASSWORD`, `GOOGLE_APPLICATION_CREDENTIALS` 를 넣어요 (`.env.example` 참고).
 2. `npm install` → `npm run dev` → http://localhost:3000
 
-## 배포 (GitHub + Vercel)
+## 배포 (Firebase App Hosting)
 
-1. https://vercel.com/new 에서 이 저장소를 Import 합니다.
-2. **Environment Variables**에 `OPENAI_API_KEY`를 넣고 Deploy 합니다.
-3. 비용 폭주를 막으려면 OpenAI 대시보드 → Limits에서 월 사용 한도를 걸어 두세요.
+- 주소: https://idolmaker--kg-kyg-deploy.asia-east1.hosted.app
+- 비밀값은 Cloud Secret Manager 에 저장: `firebase apphosting:secrets:set OPENAI_API_KEY` (`ADMIN_PASSWORD` 도 같은 방식)
+- 배포: `firebase deploy --only apphosting,firestore:rules`
+- 설정 파일: `firebase.json`, `.firebaserc`, `apphosting.yaml`, `firestore.rules`
+- 서비스 계정 키는 `secret-key/` 폴더에 두고, git·업로드에서 모두 제외돼요.
 
 ## 기술 스택
 
-Next.js 16 (App Router) · TypeScript · Tailwind CSS 4 · OpenAI Responses API + Images API
+Next.js 16 (App Router) · TypeScript · Tailwind CSS 4 · OpenAI Responses API + Images API · Firebase App Hosting · Firestore
 
 ## 관리자 페이지 (`/admin`)
 
@@ -80,9 +88,4 @@ Next.js 16 (App Router) · TypeScript · Tailwind CSS 4 · OpenAI Responses API 
   - 핵심 질문 5개(데뷔 형태·컨셉·포지션·성격·데뷔 무대)는 결과의 뼈대라 지울 수 없어요.
   - 추가 질문의 답변 '의미'는 AI가 프로필을 만들 때 참고해요.
 
-필요한 설정 (Vercel → Settings → Environment Variables / Storage):
-
-| 이름 | 설명 |
-| --- | --- |
-| `ADMIN_PASSWORD` | 관리자 비밀번호 |
-| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Storage 에서 Upstash Redis 를 연결하면 자동으로 들어와요 |
+데이터는 Firestore(`config/questions`, `results`)에 저장돼요. 관리자 비밀번호는 `ADMIN_PASSWORD` 비밀값으로 설정해요.

@@ -76,7 +76,7 @@ export default function AdminApp() {
       <main className="mx-auto max-w-5xl px-5 py-8">
         {state === "ready" && !store && (
           <div className="mb-6 rounded-xl border border-butter/60 bg-butter/10 px-4 py-3 text-sm text-butter">
-            저장소(Upstash Redis)가 아직 연결되지 않았어요. 통계가 쌓이지 않고 질문 편집도 저장되지 않아요. Vercel → Storage 에서 Upstash 를 연결해 주세요.
+            저장소(Firestore)에 연결되지 않았어요. 통계가 쌓이지 않고 질문 편집도 저장되지 않아요. Firebase App Hosting 에서 실행하거나, 로컬에서는 .env.local 의 GOOGLE_APPLICATION_CREDENTIALS 를 확인해 주세요.
           </div>
         )}
         {state === "loading" && <p className="text-center text-white/60">불러오는 중…</p>}

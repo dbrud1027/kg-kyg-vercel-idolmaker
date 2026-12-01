@@ -3,7 +3,23 @@
     {
       "backendId": "idolmaker",
       "rootDir": "/",
-      "ignore": ["node_modules", ".git", ".next", ".firebase", "firebase-debug.log", "secret-key", ".env", ".env.local", ".env.*.local", ".claude"]
+      "ignore": [
+        "node_modules",
+        ".git",
+        ".next",
+        ".firebase",
+        "firebase-debug.log",
+        "secret-key",
+        ".env",
+        ".env.local",
+        ".env.*.local",
+        ".claude",
+        "firestore.rules"
+      ]
     }
-  ]
+  ],
+  "firestore": {
+    "database": "(default)",
+    "rules": "firestore.rules"
+  }
 }
