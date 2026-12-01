@@ -25,7 +25,7 @@ let client: OpenAI | null = null;
 function getClient(): OpenAI {
   if (!process.env.OPENAI_API_KEY)
     throw new UserFacingError(
-      "서버에 OPENAI_API_KEY 가 설정되지 않았어요. 로컬은 .env.local, Vercel은 Settings → Environment Variables를 확인해 주세요.",
+      "서버에 OPENAI_API_KEY 가 설정되지 않았어요. 로컬은 .env.local, 배포 서버는 Firebase 비밀값(OPENAI_API_KEY)을 확인해 주세요.",
       500,
     );
   client ??= new OpenAI();

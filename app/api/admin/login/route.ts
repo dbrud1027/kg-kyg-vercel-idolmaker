@@ -11,7 +11,7 @@ export async function GET() {
 export async function POST(req: Request) {
   if (!adminConfigured())
     return Response.json(
-      { error: "서버에 ADMIN_PASSWORD 가 설정되지 않았어요. Vercel → Settings → Environment Variables 에서 추가해 주세요." },
+      { error: "서버에 ADMIN_PASSWORD 가 설정되지 않았어요. Firebase 비밀값(ADMIN_PASSWORD)을 등록해 주세요." },
       { status: 500 },
     );
   const body = (await req.json().catch(() => null)) as { password?: unknown } | null;

@@ -1,4 +1,4 @@
-import { cert, getApps, initializeApp, type App } from "firebase-admin/app";
+import { getApps, initializeApp, type App } from "firebase-admin/app";
 import { getFirestore, type Firestore } from "firebase-admin/firestore";
 import { DEFAULT_QUESTIONS, type Question } from "./quiz";
 
@@ -6,20 +6,17 @@ import { DEFAULT_QUESTIONS, type Question } from "./quiz";
  * Firestore 저장소 (질문 편집본, 데뷔 결과 통계).
  * - Firebase App Hosting: 서버의 기본 서비스 계정으로 자동 인증돼요 (키 필요 없음).
  * - 로컬 개발: .env.local 의 GOOGLE_APPLICATION_CREDENTIALS 가 서비스 계정 키 파일을 가리키면 돼요.
- * - 다른 곳(Vercel 등): FIREBASE_SERVICE_ACCOUNT 에 서비스 계정 JSON 을 넣으면 동작해요.
  * 아무 인증 정보도 없으면 기본 질문으로 동작하고 통계는 저장하지 않아요.
  */
 let db: Firestore | null | undefined;
 
 function getDb(): Firestore | null {
   if (db !== undefined) return db;
-  const inline = process.env.FIREBASE_SERVICE_ACCOUNT;
   const hasAdc = !!(process.env.FIREBASE_CONFIG || process.env.GOOGLE_APPLICATION_CREDENTIALS || process.env.K_SERVICE);
-  if (!inline && !hasAdc) return (db = null);
+  if (!hasAdc) return (db = null);
   try {
     let app: App;
     if (getApps().length) app = getApps()[0];
-    else if (inline) app = initializeApp({ credential: cert(JSON.parse(inline)) });
     else app = initializeApp();
     db = getFirestore(app);
   } catch (err) {

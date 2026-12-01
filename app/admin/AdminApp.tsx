@@ -123,7 +123,7 @@ function Login({ configured, onDone }: { configured: boolean; onDone: (store: bo
       <h2 className="glow mt-1 text-center font-display text-2xl">관리자 로그인</h2>
       {!configured && (
         <p className="mt-4 rounded-lg bg-butter/10 px-3 py-2 text-xs text-butter">
-          서버에 ADMIN_PASSWORD 환경 변수가 없어요. Vercel → Settings → Environment Variables 에 추가한 뒤 다시 배포해 주세요.
+          서버에 ADMIN_PASSWORD 비밀값이 없어요. firebase apphosting:secrets:set ADMIN_PASSWORD 로 등록한 뒤 다시 배포해 주세요.
         </p>
       )}
       <label className="mt-6 block text-sm font-bold text-white/80" htmlFor="pw">
