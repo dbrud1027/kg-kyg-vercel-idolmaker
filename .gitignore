@@ -49,3 +49,4 @@ next-env.d.ts
 *-firebase-adminsdk-*.json
 # Firebase CLI 캐시
 .firebase/
+firebase-debug.log
