@@ -1,0 +1,9 @@
+{
+  "apphosting": [
+    {
+      "backendId": "idolmaker",
+      "rootDir": "/",
+      "ignore": ["node_modules", ".git", ".next", ".firebase", "firebase-debug.log", "secret-key", ".env", ".env.local", ".env.*.local", ".claude"]
+    }
+  ]
+}

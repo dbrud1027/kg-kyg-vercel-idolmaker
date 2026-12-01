@@ -43,3 +43,9 @@ next-env.d.ts
 
 # Claude Code local settings
 /.claude/
+
+# Firebase 서비스 계정 비공개 키 (절대 커밋 금지)
+/secret-key/
+*-firebase-adminsdk-*.json
+# Firebase CLI 캐시
+.firebase/

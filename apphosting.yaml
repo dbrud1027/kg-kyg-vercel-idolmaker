@@ -1,0 +1,32 @@
+# Firebase App Hosting 설정 (https://firebase.google.com/docs/app-hosting/configure)
+runConfig:
+  minInstances: 0
+  maxInstances: 3
+  concurrency: 20
+  cpu: 1
+  memoryMiB: 1024
+
+env:
+  # 비밀값은 Cloud Secret Manager 에 저장해요: firebase apphosting:secrets:set <이름>
+  - variable: OPENAI_API_KEY
+    secret: OPENAI_API_KEY
+    availability: [RUNTIME]
+  - variable: ADMIN_PASSWORD
+    secret: ADMIN_PASSWORD
+    availability: [RUNTIME]
+  - variable: KV_REST_API_URL
+    secret: KV_REST_API_URL
+    availability: [RUNTIME]
+  - variable: KV_REST_API_TOKEN
+    secret: KV_REST_API_TOKEN
+    availability: [RUNTIME]
+
+  # 일반 설정
+  - variable: OPENAI_IMAGE_MODEL
+    value: gpt-image-2.5-sunburst
+  - variable: OPENAI_IMAGE_QUALITY
+    value: medium
+  - variable: OPENAI_TEXT_MODEL
+    value: gpt-5.4-mini
+  - variable: RATE_LIMIT_PER_HOUR
+    value: "5"
