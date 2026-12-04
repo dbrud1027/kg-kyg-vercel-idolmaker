@@ -11,138 +11,165 @@ import {
   type Question,
   type Role,
 } from "@/lib/quiz";
+import { clientAuth } from "@/lib/firebaseClient";
 import type { ResultRecord } from "@/lib/store";
+import { isCancelled, useAuth } from "../_components/AuthProvider";
 
-type Tab = "stats" | "questions";
+type Tab = "stats" | "questions" | "members";
+const TAB_LABEL: Record<Tab, string> = { stats: "통계", questions: "질문 관리", members: "회원 관리" };
 
 async function api<T>(url: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(url, { cache: "no-store", ...init, headers: { "Content-Type": "application/json", ...init?.headers } });
+  const user = clientAuth().currentUser;
+  const token = user ? await user.getIdToken() : "";
+  const res = await fetch(url, {
+    cache: "no-store",
+    ...init,
+    headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}), ...init?.headers },
+  });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw Object.assign(new Error(data.error || "요청에 실패했어요."), { status: res.status });
   return data as T;
 }
 
 export default function AdminApp() {
-  const [state, setState] = useState<"loading" | "login" | "ready">("loading");
-  const [store, setStore] = useState(true);
-  const [configured, setConfigured] = useState(true);
+  const { loading, user, isAdmin, signIn, signOut, refresh } = useAuth();
   const [tab, setTab] = useState<Tab>("stats");
+  const [store, setStore] = useState(true);
+  const ready = !loading && !!user && isAdmin;
 
   useEffect(() => {
-    api<{ loggedIn: boolean; configured: boolean; store: boolean }>("/api/admin/login")
-      .then((d) => {
-        setStore(d.store);
-        setConfigured(d.configured);
-        setState(d.loggedIn ? "ready" : "login");
-      })
-      .catch(() => setState("login"));
-  }, []);
+    if (!ready) return;
+    api<{ store: boolean }>("/api/admin/questions")
+      .then((d) => setStore(d.store))
+      .catch(() => {});
+  }, [ready]);
 
-  async function logout() {
-    await api("/api/admin/login", { method: "DELETE" }).catch(() => {});
-    setState("login");
-  }
+  const kicked = () => void refresh();
 
   return (
     <div className="min-h-screen w-full flex-1 bg-[#0a0d33] text-white">
       <header className="sticky top-0 z-20 border-b border-white/10 bg-[#0a0d33]/90 backdrop-blur">
-        <div className="mx-auto flex max-w-5xl items-center gap-3 px-5 py-3">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-3 px-5 py-3">
           <Link href="/" className="text-sm font-bold text-white/60 hover:text-white">
             ← 테스트로
           </Link>
           <h1 className="glow font-display text-xl">IDOL MAKER 관리자</h1>
           <div className="flex-1" />
-          {state === "ready" && (
-            <>
-              <nav className="flex rounded-full bg-white/10 p-1 text-sm font-bold">
-                {(["stats", "questions"] as Tab[]).map((t) => (
-                  <button
-                    key={t}
-                    onClick={() => setTab(t)}
-                    className={`rounded-full px-4 py-1.5 ${tab === t ? "bg-gradient-to-r from-pink to-violet" : "text-white/70 hover:text-white"}`}
-                  >
-                    {t === "stats" ? "통계" : "질문 관리"}
-                  </button>
-                ))}
-              </nav>
-              <button onClick={logout} className="text-sm font-bold text-white/60 hover:text-white">
+          {ready && (
+            <nav className="flex rounded-full bg-white/10 p-1 text-sm font-bold">
+              {(Object.keys(TAB_LABEL) as Tab[]).map((t) => (
+                <button
+                  key={t}
+                  onClick={() => setTab(t)}
+                  className={`rounded-full px-4 py-1.5 ${tab === t ? "bg-gradient-to-r from-pink to-violet" : "text-white/70 hover:text-white"}`}
+                >
+                  {TAB_LABEL[t]}
+                </button>
+              ))}
+            </nav>
+          )}
+          {user && (
+            <div className="flex items-center gap-2 text-sm">
+              <span className="hidden text-white/70 sm:inline">{user.email}</span>
+              {ready && <span className="rounded-full bg-pink/30 px-2 py-0.5 text-[11px] font-black text-pink">ADMIN</span>}
+              <button onClick={() => signOut()} className="font-bold text-white/60 hover:text-white">
                 로그아웃
               </button>
-            </>
+            </div>
           )}
         </div>
       </header>
 
       <main className="mx-auto max-w-5xl px-5 py-8">
-        {state === "ready" && !store && (
+        {ready && !store && (
           <div className="mb-6 rounded-xl border border-butter/60 bg-butter/10 px-4 py-3 text-sm text-butter">
-            저장소(Firestore)에 연결되지 않았어요. 통계가 쌓이지 않고 질문 편집도 저장되지 않아요. Firebase App Hosting 에서 실행하거나, 로컬에서는 .env.local 의 GOOGLE_APPLICATION_CREDENTIALS 를 확인해 주세요.
+            저장소(Firestore)에 연결되지 않았어요. Firebase App Hosting 에서 실행하거나, 로컬에서는 .env.local 의 GOOGLE_APPLICATION_CREDENTIALS 를 확인해 주세요.
           </div>
         )}
-        {state === "loading" && <p className="text-center text-white/60">불러오는 중…</p>}
-        {state === "login" && (
-          <Login
-            configured={configured}
-            onDone={(s) => {
-              setStore(s);
-              setState("ready");
-            }}
-          />
-        )}
-        {state === "ready" && tab === "stats" && <Stats onUnauthorized={() => setState("login")} />}
-        {state === "ready" && tab === "questions" && <QuestionsEditor onUnauthorized={() => setState("login")} />}
+        {loading && <p className="text-center text-white/60">불러오는 중…</p>}
+        {!loading && !user && <AdminLogin onLogin={signIn} />}
+        {!loading && user && !isAdmin && <NotAdmin email={user.email ?? ""} onClaimed={refresh} onSwitch={signOut} />}
+        {ready && tab === "stats" && <Stats onUnauthorized={kicked} />}
+        {ready && tab === "questions" && <QuestionsEditor onUnauthorized={kicked} />}
+        {ready && tab === "members" && <Members myEmail={user.email ?? ""} onUnauthorized={kicked} />}
       </main>
     </div>
   );
 }
 
-/* ───────────────────────── 로그인 ───────────────────────── */
+/* ───────────────────────── 로그인 · 권한 ───────────────────────── */
 
-function Login({ configured, onDone }: { configured: boolean; onDone: (store: boolean) => void }) {
+function AdminLogin({ onLogin }: { onLogin: () => Promise<unknown> }) {
+  const [err, setErr] = useState("");
+  return (
+    <div className="panel mx-auto mt-10 max-w-sm p-6 text-center">
+      <p className="text-[11px] font-bold tracking-[0.3em] text-lilac">ADMIN</p>
+      <h2 className="glow mt-1 font-display text-2xl">관리자 로그인</h2>
+      <p className="mt-3 text-sm text-white/70">관리자로 등록된 Google 계정으로 로그인해 주세요.</p>
+      <button
+        onClick={() => onLogin().catch((e) => !isCancelled(e) && setErr("로그인하지 못했어요."))}
+        className="mt-6 w-full rounded-full bg-white py-3 font-bold text-ink"
+      >
+        Google로 로그인
+      </button>
+      {err && <p className="mt-3 text-sm font-bold text-pink">{err}</p>}
+    </div>
+  );
+}
+
+/** 로그인은 했지만 관리자가 아닌 계정: 일반 사용자에게는 관리 기능을 보여주지 않아요 */
+function NotAdmin({ email, onClaimed, onSwitch }: { email: string; onClaimed: () => Promise<void>; onSwitch: () => Promise<void> }) {
   const [password, setPassword] = useState("");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
 
-  async function submit(e: React.FormEvent) {
+  async function claim(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
     setErr("");
     try {
-      const d = await api<{ store: boolean }>("/api/admin/login", { method: "POST", body: JSON.stringify({ password }) });
-      onDone(d.store);
+      await api("/api/admin/claim", { method: "POST", body: JSON.stringify({ password }) });
+      await onClaimed();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "로그인하지 못했어요.");
+      setErr(e instanceof Error ? e.message : "등록하지 못했어요.");
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <form onSubmit={submit} className="panel mx-auto mt-10 max-w-sm p-6">
-      <p className="text-center text-[11px] font-bold tracking-[0.3em] text-lilac">ADMIN</p>
-      <h2 className="glow mt-1 text-center font-display text-2xl">관리자 로그인</h2>
-      {!configured && (
-        <p className="mt-4 rounded-lg bg-butter/10 px-3 py-2 text-xs text-butter">
-          서버에 ADMIN_PASSWORD 비밀값이 없어요. firebase apphosting:secrets:set ADMIN_PASSWORD 로 등록한 뒤 다시 배포해 주세요.
-        </p>
-      )}
-      <label className="mt-6 block text-sm font-bold text-white/80" htmlFor="pw">
-        비밀번호
-      </label>
-      <input
-        id="pw"
-        type="password"
-        value={password}
-        onChange={(e) => setPassword(e.target.value)}
-        autoFocus
-        autoComplete="current-password"
-        className="mt-2 w-full rounded-lg border border-white/30 bg-white/10 px-3 py-2.5 outline-none focus:border-lilac"
-      />
-      {err && <p className="mt-3 text-sm font-bold text-pink">{err}</p>}
-      <button disabled={!password || busy} className="cta mt-6 w-full rounded-full py-3 font-display text-lg">
-        {busy ? "확인 중…" : "들어가기"}
-      </button>
-    </form>
+    <div className="panel mx-auto mt-10 max-w-sm p-6">
+      <p className="text-center text-3xl">🚫</p>
+      <h2 className="glow mt-2 text-center font-display text-xl">관리자 권한이 없어요</h2>
+      <p className="mt-2 text-center text-sm text-white/70">
+        <b className="text-white">{email}</b> 은(는) 일반 회원 계정이에요.
+        <br />
+        테스트와 내 보관함만 이용할 수 있어요.
+      </p>
+      <div className="mt-5 flex justify-center gap-4 text-sm font-bold">
+        <Link href="/archive" className="underline underline-offset-4">
+          내 보관함
+        </Link>
+        <button onClick={() => onSwitch()} className="text-white/70 underline underline-offset-4">
+          다른 계정으로 로그인
+        </button>
+      </div>
+      <form onSubmit={claim} className="mt-6 border-t border-white/15 pt-5">
+        <p className="text-xs font-bold text-white/60">처음 관리자를 등록하는 경우: 관리자 비밀번호를 입력하면 이 계정이 관리자가 돼요.</p>
+        <input
+          type="password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          autoComplete="current-password"
+          placeholder="관리자 비밀번호"
+          className="mt-2 w-full rounded-lg border border-white/30 bg-white/10 px-3 py-2.5 text-sm outline-none focus:border-lilac"
+        />
+        {err && <p className="mt-2 text-sm font-bold text-pink">{err}</p>}
+        <button disabled={!password || busy} className="cta mt-3 w-full rounded-full py-2.5 font-display">
+          {busy ? "확인 중…" : "관리자로 등록"}
+        </button>
+      </form>
+    </div>
   );
 }
 
@@ -225,12 +252,13 @@ function Stats({ onUnauthorized }: { onUnauthorized: () => void }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
         {[
           ["전체 데뷔", rows.length.toLocaleString()],
           ["오늘", today.toLocaleString()],
           ["그룹 : 솔로", `${rows.length - solo} : ${solo}`],
           ["동물 데뷔", rows.filter((r) => r.subject === "animal").length.toLocaleString()],
+          ["회원 : 비회원", `${rows.filter((r) => r.loginType === "google").length} : ${rows.filter((r) => r.loginType !== "google").length}`],
         ].map(([k, v]) => (
           <div key={k} className="panel px-4 py-4">
             <p className="text-xs font-bold text-lilac">{k}</p>
@@ -273,7 +301,7 @@ function Stats({ onUnauthorized }: { onUnauthorized: () => void }) {
             <table className="w-full min-w-[760px] text-left text-sm">
               <thead className="sticky top-0 bg-[#141a5c] text-xs text-white/60">
                 <tr>
-                  {["시간", "이름", "결과", "포지션", "컨셉", "성격", "데뷔 무대", "팬덤"].map((h) => (
+                  {["시간", "이름", "구분", "결과", "포지션", "컨셉", "성격", "데뷔 무대", "팬덤"].map((h) => (
                     <th key={h} className="px-3 py-2 font-bold">
                       {h}
                     </th>
@@ -285,6 +313,11 @@ function Stats({ onUnauthorized }: { onUnauthorized: () => void }) {
                   <tr key={`${r.at}-${i}`} className="border-t border-white/5 hover:bg-white/5">
                     <td className="whitespace-nowrap px-3 py-2 text-white/60">{new Date(r.at).toLocaleString("ko-KR", { dateStyle: "short", timeStyle: "short" })}</td>
                     <td className="px-3 py-2 font-bold">{r.name}</td>
+                    <td className="px-3 py-2">
+                      <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${r.loginType === "google" ? "bg-mint/20 text-mint" : "bg-white/10 text-white/60"}`}>
+                        {r.loginType === "google" ? "회원" : "비회원"}
+                      </span>
+                    </td>
                     <td className="px-3 py-2">
                       <span className="font-bold">{r.actName}</span>
                       {r.debut === "group" && <span className="text-white/60"> · {r.stageName}</span>}
@@ -602,3 +635,184 @@ function QuestionCard({
   );
 }
 
+
+/* ───────────────────────── 회원 관리 ───────────────────────── */
+
+type Member = { uid: string; email: string; name: string; photoURL: string; createdAt: number; lastLoginAt: number; cardCount: number; isAdmin: boolean };
+type MemberCard = { id: string; createdAt: number; actName: string; stageName: string; positionTitle: string; thumb: string };
+
+function Members({ myEmail, onUnauthorized }: { myEmail: string; onUnauthorized: () => void }) {
+  const [users, setUsers] = useState<Member[] | null>(null);
+  const [admins, setAdmins] = useState<string[]>([]);
+  const [newAdmin, setNewAdmin] = useState("");
+  const [sel, setSel] = useState<Member | null>(null);
+  const [cards, setCards] = useState<MemberCard[] | null>(null);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const load = useCallback(() => {
+    Promise.all([api<{ users: Member[] }>("/api/admin/users"), api<{ emails: string[] }>("/api/admin/admins")])
+      .then(([u, a]) => {
+        setUsers(u.users);
+        setAdmins(a.emails);
+      })
+      .catch((e) => ((e as { status?: number }).status === 403 ? onUnauthorized() : setMsg({ ok: false, text: e.message })));
+  }, [onUnauthorized]);
+  useEffect(load, [load]);
+
+  async function openUser(u: Member) {
+    setSel(u);
+    setCards(null);
+    const d = await api<{ cards: MemberCard[] }>(`/api/admin/users/${u.uid}/cards`).catch(() => ({ cards: [] }));
+    setCards(d.cards);
+  }
+
+  async function removeCard(c: MemberCard) {
+    if (!sel || !confirm(`'${c.actName} ${c.stageName}' 카드를 삭제할까요? 회원의 보관함에서도 사라져요.`)) return;
+    await api(`/api/admin/users/${sel.uid}/cards/${c.id}`, { method: "DELETE" });
+    await openUser(sel);
+    load();
+  }
+
+  async function saveAdmins(next: string[]) {
+    try {
+      const d = await api<{ emails: string[] }>("/api/admin/admins", { method: "PUT", body: JSON.stringify({ emails: next }) });
+      setAdmins(d.emails);
+      setNewAdmin("");
+      setMsg({ ok: true, text: "관리자 목록을 저장했어요." });
+      load();
+    } catch (e) {
+      setMsg({ ok: false, text: e instanceof Error ? e.message : "저장하지 못했어요." });
+    }
+  }
+
+  if (!users) return <p className="text-white/60">{msg?.text ?? "불러오는 중…"}</p>;
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        {[
+          ["가입 회원", users.length.toLocaleString()],
+          ["보관된 포토카드", users.reduce((n, u) => n + (u.cardCount ?? 0), 0).toLocaleString()],
+          ["관리자", admins.length.toLocaleString()],
+        ].map(([k, v]) => (
+          <div key={k} className="panel px-4 py-4">
+            <p className="text-xs font-bold text-lilac">{k}</p>
+            <p className="glow mt-1 font-display text-3xl">{v}</p>
+          </div>
+        ))}
+      </div>
+
+      <section className="panel p-4">
+        <h3 className="font-display text-lg">관리자 계정</h3>
+        <p className="mt-1 text-xs text-white/60">여기 있는 Google 계정만 관리자 페이지에 들어올 수 있어요. 나머지 로그인 계정은 일반 회원(User)이에요.</p>
+        <ul className="mt-3 flex flex-wrap gap-2">
+          {admins.map((e) => (
+            <li key={e} className="flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-sm">
+              {e}
+              {e !== myEmail.toLowerCase() && (
+                <button onClick={() => saveAdmins(admins.filter((x) => x !== e))} className="text-white/50 hover:text-pink" aria-label={`${e} 관리자 해제`}>
+                  ✕
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+        <form
+          className="mt-3 flex gap-2"
+          onSubmit={(ev) => {
+            ev.preventDefault();
+            if (newAdmin.trim()) void saveAdmins([...admins, newAdmin.trim()]);
+          }}
+        >
+          <input
+            value={newAdmin}
+            onChange={(e) => setNewAdmin(e.target.value)}
+            placeholder="관리자로 추가할 Google 이메일"
+            className="flex-1 rounded-lg border border-white/25 bg-white/10 px-3 py-2 text-sm outline-none focus:border-lilac"
+          />
+          <button className="rounded-full border border-white/30 px-4 text-sm font-bold hover:bg-white/10">추가</button>
+        </form>
+        {msg && <p className={`mt-2 text-sm font-bold ${msg.ok ? "text-mint" : "text-pink"}`}>{msg.text}</p>}
+      </section>
+
+      <section className="panel overflow-hidden">
+        <div className="border-b border-white/10 px-4 py-3">
+          <h3 className="font-display text-lg">회원 목록</h3>
+        </div>
+        {users.length === 0 ? (
+          <p className="px-4 py-10 text-center text-sm text-white/50">아직 Google로 로그인한 회원이 없어요.</p>
+        ) : (
+          <div className="max-h-[420px] overflow-auto">
+            <table className="w-full min-w-[640px] text-left text-sm">
+              <thead className="sticky top-0 bg-[#141a5c] text-xs text-white/60">
+                <tr>
+                  {["회원", "이메일", "권한", "보관함", "가입일", "최근 로그인"].map((h) => (
+                    <th key={h} className="px-3 py-2 font-bold">
+                      {h}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {users.map((u) => (
+                  <tr
+                    key={u.uid}
+                    onClick={() => openUser(u)}
+                    className={`cursor-pointer border-t border-white/5 hover:bg-white/5 ${sel?.uid === u.uid ? "bg-white/10" : ""}`}
+                  >
+                    <td className="px-3 py-2">
+                      <span className="flex items-center gap-2 font-bold">
+                        {u.photoURL ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={u.photoURL} alt="" className="h-6 w-6 rounded-full" referrerPolicy="no-referrer" />
+                        ) : (
+                          <span className="h-6 w-6 rounded-full bg-white/20" />
+                        )}
+                        {u.name || "(이름 없음)"}
+                      </span>
+                    </td>
+                    <td className="px-3 py-2 text-white/80">{u.email}</td>
+                    <td className="px-3 py-2">
+                      <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${u.isAdmin ? "bg-pink/30 text-pink" : "bg-white/10 text-white/70"}`}>
+                        {u.isAdmin ? "Admin" : "User"}
+                      </span>
+                    </td>
+                    <td className="px-3 py-2 tabular-nums">{u.cardCount ?? 0}/10</td>
+                    <td className="px-3 py-2 text-white/60">{new Date(u.createdAt).toLocaleDateString("ko-KR")}</td>
+                    <td className="px-3 py-2 text-white/60">{new Date(u.lastLoginAt).toLocaleString("ko-KR", { dateStyle: "short", timeStyle: "short" })}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      {sel && (
+        <section className="panel p-4">
+          <h3 className="font-display text-lg">{sel.name || sel.email} 님의 보관함</h3>
+          <p className="mt-1 text-xs text-white/60">부적절한 이미지가 있으면 삭제할 수 있어요.</p>
+          {!cards ? (
+            <p className="mt-4 text-sm text-white/60">불러오는 중…</p>
+          ) : cards.length === 0 ? (
+            <p className="mt-4 text-sm text-white/60">보관한 카드가 없어요.</p>
+          ) : (
+            <ul className="mt-4 grid grid-cols-3 gap-3 sm:grid-cols-5">
+              {cards.map((c) => (
+                <li key={c.id} className="text-xs">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={c.thumb} alt="" className="aspect-[2/3] w-full rounded-lg border border-white/30 object-cover" />
+                  <p className="mt-1 truncate font-bold">{c.stageName} · {c.actName}</p>
+                  <p className="text-white/50">{new Date(c.createdAt).toLocaleDateString("ko-KR")}</p>
+                  <button onClick={() => removeCard(c)} className="mt-1 font-bold text-pink hover:underline">
+                    삭제
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
+    </div>
+  );
+}

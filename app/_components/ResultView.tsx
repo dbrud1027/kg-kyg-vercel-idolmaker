@@ -1,6 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import { isCancelled, useAuth } from "./AuthProvider";
+import { buildCardPayload } from "./cardSave";
 import Celebration from "./Celebration";
 import Discs from "./Discs";
 import RankChart from "./RankChart";
@@ -172,15 +175,109 @@ function FanFeed({ comments }: { comments: { nickname: string; text: string }[] 
   );
 }
 
+/** 결과창의 보관함 저장 상태: 회원은 자동 저장, 비회원은 로그인 후 저장 */
+function ArchiveSaver({ result, name }: { result: DebutResult; name: string }) {
+  const { user, loading, cardCount, maxCards, signIn, authFetch, setCardCount } = useAuth();
+  const [state, setState] = useState<"idle" | "saving" | "saved" | "full" | "error">("idle");
+  const [msg, setMsg] = useState("");
+  const tried = useRef(false);
+
+  async function save() {
+    setState("saving");
+    try {
+      const body = await buildCardPayload(result, name);
+      const res = await authFetch("/api/cards", { method: "POST", body: JSON.stringify(body) });
+      const d = await res.json().catch(() => ({}));
+      if (res.status === 409) {
+        setState("full");
+        return;
+      }
+      if (!res.ok) throw new Error(d.error || "저장하지 못했어요.");
+      setCardCount(d.count);
+      setState("saved");
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : "저장하지 못했어요.");
+      setState("error");
+    }
+  }
+
+  // 로그인 회원이면 결과가 뜨자마자 한 번 자동 저장
+  useEffect(() => {
+    if (loading || !user || tried.current) return;
+    tried.current = true;
+    if (cardCount >= maxCards) {
+      queueMicrotask(() => setState("full"));
+      return;
+    }
+    queueMicrotask(() => void save());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading, user]);
+
+  async function loginAndSave() {
+    try {
+      const u = await signIn();
+      if (!u) return;
+      tried.current = true;
+      await save();
+    } catch (e) {
+      if (!isCancelled(e)) {
+        setMsg("로그인하지 못했어요. 잠시 후 다시 시도해 주세요.");
+        setState("error");
+      }
+    }
+  }
+
+  const box = "mt-4 flex items-center gap-3 rounded-2xl border border-white/35 bg-white/10 px-4 py-3 text-[13px] backdrop-blur";
+  if (loading) return null;
+  if (!user)
+    return (
+      <div className={box}>
+        <span className="text-xl">🗂</span>
+        <p className="flex-1 font-bold leading-snug">Google로 로그인하면 이 포토카드를 내 보관함에 모아 둘 수 있어요</p>
+        <button onClick={loginAndSave} className="shrink-0 rounded-full bg-white px-3 py-1.5 text-[12px] font-black text-ink">
+          로그인하고 보관
+        </button>
+      </div>
+    );
+  return (
+    <div className={box}>
+      <span className="text-xl">{state === "saved" ? "✅" : state === "full" ? "📦" : state === "error" ? "⚠️" : "⏳"}</span>
+      <p className="flex-1 font-bold leading-snug">
+        {state === "saved" && `보관함에 저장했어요 (${cardCount}/${maxCards})`}
+        {state === "full" && `보관함이 가득 찼어요 (${maxCards}/${maxCards}). 카드를 정리하면 저장할 수 있어요`}
+        {state === "error" && msg}
+        {(state === "saving" || state === "idle") && "보관함에 저장하는 중…"}
+      </p>
+      {state === "error" ? (
+        <button onClick={save} className="shrink-0 rounded-full bg-white px-3 py-1.5 text-[12px] font-black text-ink">
+          다시 저장
+        </button>
+      ) : (
+        <Link href="/archive" className="shrink-0 rounded-full bg-white px-3 py-1.5 text-[12px] font-black text-ink">
+          {state === "full" ? "정리하기" : "보관함 보기"}
+        </Link>
+      )}
+    </div>
+  );
+}
+
 export default function ResultView({
   result,
   name,
   onRestart,
+  mode = "live",
+  savedAt,
+  onDelete,
 }: {
   result: DebutResult;
   name: string;
   onRestart: () => void;
+  /** live: 방금 생성한 결과 / archive: 보관함에서 다시 보는 카드 */
+  mode?: "live" | "archive";
+  savedAt?: number;
+  onDelete?: () => void;
 }) {
+  const archive = mode === "archive";
   const { profile: p, image, lightstick, moe, concept, solo } = result;
   const [toast, setToast] = useState("");
   const [busy, setBusy] = useState(false);
@@ -258,11 +355,11 @@ export default function ResultView({
 
   return (
     <div className="flex flex-1 flex-col px-5 pb-14 pt-8">
-      <Celebration accent={color} />
+      {!archive && <Celebration accent={color} />}
       {/* 헤더 */}
       <div className="text-center animate-pop">
         <p className="inline-block rounded-full border border-white/60 bg-white/10 px-4 py-1 text-[13px] font-bold backdrop-blur">
-          🎉 {name}님, 데뷔 확정!
+          {archive && savedAt ? `🗂 ${new Date(savedAt).toLocaleDateString("ko-KR")} 보관한 포토카드` : `🎉 ${name}님, 데뷔 확정!`}
         </p>
         <p className="mt-4 text-[12px] font-bold tracking-[0.35em] text-lilac">{solo ? "SOLO ARTIST" : "NEW GROUP"}</p>
         <h1 className="glow mt-1 break-keep font-display text-[46px] leading-[1.02] tracking-tight">{p.actNameEn}</h1>
@@ -280,6 +377,7 @@ export default function ResultView({
 
       <p className="glow-soft mt-5 break-keep text-center text-[15px] font-bold italic text-white/90">“{p.greeting}”</p>
       <NewsTicker items={p.headlines} />
+      {!archive && <ArchiveSaver result={result} name={name} />}
 
       <div className="mt-8 flex flex-col gap-9">
         {/* 프로필 */}
@@ -420,9 +518,9 @@ export default function ResultView({
 
       {/* 공유 */}
       <div className="panel mt-10 p-5 text-center">
-        <p className="glow font-display text-xl">데뷔 소식 알리기 📣</p>
-        <button onClick={onShare} disabled={busy} className="cta mt-4 w-full rounded-full py-3.5 font-display text-lg">
-          {busy ? "카드 만드는 중…" : "결과 공유하기"}
+        <p className="glow font-display text-xl">{archive ? "포토카드 저장·공유 📣" : "데뷔 소식 알리기 📣"}</p>
+        <button onClick={archive ? onSaveCard : onShare} disabled={busy} className="cta mt-4 w-full rounded-full py-3.5 font-display text-lg">
+          {busy ? "카드 만드는 중…" : archive ? "이미지로 다운로드" : "결과 공유하기"}
         </button>
         <div className="mt-3 grid grid-cols-3 gap-2">
           <button onClick={onSaveCard} disabled={busy} className="stage-btn rounded-full py-3 text-[13px] font-bold">
@@ -437,9 +535,22 @@ export default function ResultView({
         </div>
       </div>
 
-      <button onClick={onRestart} className="mx-auto mt-8 text-sm font-bold text-white/85 underline underline-offset-4">
-        다른 사진으로 다시 데뷔하기 ↺
-      </button>
+      {archive ? (
+        <div className="mt-8 flex items-center justify-center gap-5">
+          <button onClick={onRestart} className="text-sm font-bold text-white/85 underline underline-offset-4">
+            ← 보관함으로
+          </button>
+          {onDelete && (
+            <button onClick={onDelete} className="text-sm font-bold text-pink underline underline-offset-4">
+              이 카드 삭제
+            </button>
+          )}
+        </div>
+      ) : (
+        <button onClick={onRestart} className="mx-auto mt-8 text-sm font-bold text-white/85 underline underline-offset-4">
+          다른 사진으로 다시 데뷔하기 ↺
+        </button>
+      )}
       <p className="mt-6 text-center text-[11px] leading-relaxed text-white/45">
         결과는 AI가 만든 재미용 가상 프로필이에요. 실제 아이돌·그룹·소속사와는 관련이 없어요.
       </p>

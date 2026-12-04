@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { DEFAULT_QUESTIONS, type AnswerIndexes, type Question } from "@/lib/quiz";
+import { isCancelled, useAuth } from "./AuthProvider";
 import ResultView from "./ResultView";
 import { Mic, Sparkle } from "./Stickers";
 import type { DebutResult } from "./types";
@@ -33,6 +34,7 @@ async function resizePhoto(file: File): Promise<string> {
 }
 
 export default function IdolApp() {
+  const { authFetch } = useAuth();
   const [screen, setScreen] = useState<Screen>({ kind: "intro" });
   const [photo, setPhoto] = useState<string | null>(null);
   const [answers, setAnswers] = useState<AnswerIndexes>({});
@@ -63,7 +65,7 @@ export default function IdolApp() {
   async function submit() {
     go({ kind: "loading" });
     try {
-      const res = await fetch("/api/debut", {
+      const res = await authFetch("/api/debut", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ photo, answers, name: name.trim() }),
@@ -195,9 +197,106 @@ function TopBar({ step, onBack }: { step?: number; onBack?: () => void }) {
   );
 }
 
+/** 시작하기를 누르면 뜨는 로그인 선택 팝업 */
+function LoginModal({ onClose, onGuest, onGoogle }: { onClose: () => void; onGuest: () => void; onGoogle: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 px-4 pb-6 backdrop-blur-sm sm:items-center" onClick={onClose}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="login-title"
+        className="panel w-full max-w-[400px] p-6 text-center animate-pop"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <p className="text-[11px] font-bold tracking-[0.3em] text-lilac">AUDITION ENTRY</p>
+        <h2 id="login-title" className="glow mt-1 font-display text-[24px]">
+          어떻게 입장할까요?
+        </h2>
+        <p className="mt-2 text-[13px] leading-relaxed text-white/75">
+          Google로 로그인하면 만든 포토카드를
+          <br />
+          <b className="text-white">나만의 보관함</b>에 최대 10장까지 모아 둘 수 있어요.
+        </p>
+        <button
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true);
+            setErr("");
+            try {
+              await onGoogle();
+            } catch (e) {
+              if (!isCancelled(e)) setErr("로그인하지 못했어요. 잠시 후 다시 시도해 주세요.");
+            } finally {
+              setBusy(false);
+            }
+          }}
+          className="mt-5 flex w-full items-center justify-center gap-3 rounded-full bg-white py-3.5 font-bold text-ink shadow-[0_0_20px_rgba(255,255,255,0.35)] transition hover:bg-white/90 disabled:opacity-60"
+        >
+          <svg viewBox="0 0 48 48" className="h-5 w-5" aria-hidden>
+            <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3 0 5.8 1.1 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" />
+            <path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3 0 5.8 1.1 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" />
+            <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z" />
+            <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z" />
+          </svg>
+          {busy ? "로그인 중…" : "Google로 로그인"}
+        </button>
+        <button onClick={onGuest} className="stage-btn mt-3 flex w-full items-center justify-center gap-2 rounded-full py-3.5 font-bold">
+          <span aria-hidden>👤</span> 비회원으로 시작
+        </button>
+        <p className="mt-3 text-[11px] text-white/55">비회원은 결과를 볼 수 있지만 보관함에 저장되지 않아요.</p>
+        {err && <p className="mt-2 text-[12px] font-bold text-pink">{err}</p>}
+      </div>
+    </div>
+  );
+}
+
+/** 오른쪽 위 계정 표시 (로그인 회원) */
+function AccountChip() {
+  const { user, cardCount, maxCards, signOut } = useAuth();
+  if (!user) return null;
+  return (
+    <div className="absolute right-4 top-4 z-20 flex items-center gap-2">
+      <Link href="/archive" className="flex items-center gap-1.5 rounded-full border border-white/40 bg-black/30 py-1 pl-1 pr-3 text-[12px] font-bold backdrop-blur hover:bg-black/50">
+        {user.photoURL ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={user.photoURL} alt="" className="h-6 w-6 rounded-full" referrerPolicy="no-referrer" />
+        ) : (
+          <span className="flex h-6 w-6 items-center justify-center rounded-full bg-lilac text-ink">★</span>
+        )}
+        보관함 {cardCount}/{maxCards}
+      </Link>
+      <button onClick={() => signOut()} className="text-[11px] font-bold text-white/60 underline-offset-2 hover:text-white hover:underline">
+        로그아웃
+      </button>
+    </div>
+  );
+}
+
 function Intro({ onStart }: { onStart: () => void }) {
+  const { user, loading, signIn } = useAuth();
+  const [ask, setAsk] = useState(false);
+  const start = () => (user ? onStart() : setAsk(true));
   return (
     <div className="relative flex flex-1 flex-col items-center overflow-hidden px-5 pb-8 pt-8">
+      <AccountChip />
+      {ask && (
+        <LoginModal
+          onClose={() => setAsk(false)}
+          onGuest={() => {
+            setAsk(false);
+            onStart();
+          }}
+          onGoogle={async () => {
+            const u = await signIn();
+            if (u) {
+              setAsk(false);
+              onStart();
+            }
+          }}
+        />
+      )}
       {/* 움직이는 조명 */}
       <div className="pointer-events-none absolute inset-0" aria-hidden>
         <div className="animate-sweep absolute left-[12%] top-0 h-[85%] w-28 bg-gradient-to-b from-blue-soft/50 to-transparent blur-[3px] [clip-path:polygon(44%_0,56%_0,100%_100%,0_100%)]" />
@@ -239,13 +338,20 @@ function Intro({ onStart }: { onStart: () => void }) {
         <Sparkle className="animate-twinkle absolute bottom-[22%] left-[18%] h-5 w-5" color="var(--pink)" style={{ animationDelay: "-1.2s" }} />
       </div>
 
-      <button onClick={onStart} className="cta relative z-10 -mt-2 w-full rounded-full py-4 font-display text-[24px]">
+      <button onClick={start} disabled={loading} className="cta relative z-10 -mt-2 w-full rounded-full py-4 font-display text-[24px]">
         데뷔하러 가기
       </button>
       <p className="relative mt-2.5 text-[12px] font-bold text-white/70">사진 1장 + 질문 몇 개 · 약 2분 소요</p>
-      <Link href="/admin" className="relative mt-4 text-[11px] font-bold text-white/35 underline-offset-2 hover:text-white/70 hover:underline">
-        관리자
-      </Link>
+      <div className="relative mt-4 flex items-center gap-4 text-[11px] font-bold">
+        {user && (
+          <Link href="/archive" className="text-white/80 underline-offset-2 hover:underline">
+            🗂 내 포토카드 보관함
+          </Link>
+        )}
+        <Link href="/admin" className="text-white/35 underline-offset-2 hover:text-white/70 hover:underline">
+          관리자
+        </Link>
+      </div>
     </div>
   );
 }

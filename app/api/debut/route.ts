@@ -9,6 +9,7 @@ import {
 } from "@/lib/openai";
 import { resolveAnswers } from "@/lib/quiz";
 import { checkRateLimit } from "@/lib/rateLimit";
+import { getUser, type AuthUser } from "@/lib/serverAuth";
 import { getQuestions, recordResult } from "@/lib/store";
 import type { IdolProfile } from "@/lib/profile";
 import type { ResolvedAnswers } from "@/lib/quiz";
@@ -41,7 +42,7 @@ export async function POST(req: Request) {
     // 로컬 화면 확인용: 업로드한 사진을 그대로 결과 이미지로 보여 줘요.
     if (process.env.MOCK_DEBUT === "1" && process.env.NODE_ENV !== "production") {
       await new Promise((r) => setTimeout(r, 2500));
-      await recordResult(toRecord(name, answers, mockProfile(name, answers.debut.id === "solo")));
+      await recordResult(toRecord(name, answers, mockProfile(name, answers.debut.id === "solo"), await getUser(req)));
       return Response.json({
         profile: mockProfile(name, answers.debut.id === "solo"),
         image: photo,
@@ -68,7 +69,7 @@ export async function POST(req: Request) {
       generateMoe(profile),
     ]);
 
-    await recordResult(toRecord(name, answers, profile));
+    await recordResult(toRecord(name, answers, profile, await getUser(req)));
 
     // 이미지 프롬프트용 필드는 응답에서 빼요.
     const { visual: _visual, ...publicProfile } = profile;
@@ -86,7 +87,7 @@ export async function POST(req: Request) {
 }
 
 /** 관리자 통계용 기록 (사진·이미지는 저장하지 않아요) */
-function toRecord(name: string, answers: ResolvedAnswers, p: IdolProfile) {
+function toRecord(name: string, answers: ResolvedAnswers, p: IdolProfile, user: AuthUser | null) {
   return {
     at: Date.now(),
     name,
@@ -104,5 +105,7 @@ function toRecord(name: string, answers: ResolvedAnswers, p: IdolProfile) {
     fandomName: p.fandom.name,
     colorHex: p.fandom.colorHex,
     extras: answers.extras.map((e) => ({ question: e.question, answer: e.answer })),
+    uid: user?.uid ?? null,
+    loginType: user ? ("google" as const) : ("guest" as const),
   };
 }
