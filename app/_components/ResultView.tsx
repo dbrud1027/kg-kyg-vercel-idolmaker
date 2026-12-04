@@ -177,8 +177,8 @@ function FanFeed({ comments }: { comments: { nickname: string; text: string }[] 
 
 /** 결과창의 보관함 저장 상태: 회원은 자동 저장, 비회원은 로그인 후 저장 */
 function ArchiveSaver({ result, name }: { result: DebutResult; name: string }) {
-  const { user, loading, cardCount, maxCards, signIn, authFetch, setCardCount } = useAuth();
-  const [state, setState] = useState<"idle" | "saving" | "saved" | "full" | "error">("idle");
+  const { user, loading, signIn, authFetch, setCardCount } = useAuth();
+  const [state, setState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [msg, setMsg] = useState("");
   const tried = useRef(false);
 
@@ -188,10 +188,6 @@ function ArchiveSaver({ result, name }: { result: DebutResult; name: string }) {
       const body = await buildCardPayload(result, name);
       const res = await authFetch("/api/cards", { method: "POST", body: JSON.stringify(body) });
       const d = await res.json().catch(() => ({}));
-      if (res.status === 409) {
-        setState("full");
-        return;
-      }
       if (!res.ok) throw new Error(d.error || "저장하지 못했어요.");
       setCardCount(d.count);
       setState("saved");
@@ -201,14 +197,10 @@ function ArchiveSaver({ result, name }: { result: DebutResult; name: string }) {
     }
   }
 
-  // 로그인 회원이면 결과가 뜨자마자 한 번 자동 저장
+  // 로그인 회원이면 결과가 뜨자마자 한 번 자동 저장 (10장이 넘으면 가장 오래된 카드가 빠져요)
   useEffect(() => {
     if (loading || !user || tried.current) return;
     tried.current = true;
-    if (cardCount >= maxCards) {
-      queueMicrotask(() => setState("full"));
-      return;
-    }
     queueMicrotask(() => void save());
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loading, user]);
@@ -227,37 +219,40 @@ function ArchiveSaver({ result, name }: { result: DebutResult; name: string }) {
     }
   }
 
-  const box = "mt-4 flex items-center gap-3 rounded-2xl border border-white/35 bg-white/10 px-4 py-3 text-[13px] backdrop-blur";
+  const btn = "list-btn mt-2.5 flex w-full items-center justify-center gap-2 rounded-full py-3.5 font-display text-lg";
+  const note = "mt-1.5 text-[11.5px] font-bold";
   if (loading) return null;
   if (!user)
     return (
-      <div className={box}>
-        <span className="text-xl">🗂</span>
-        <p className="flex-1 font-bold leading-snug">Google로 로그인하면 이 포토카드를 내 보관함에 모아 둘 수 있어요</p>
-        <button onClick={loginAndSave} className="shrink-0 rounded-full bg-white px-3 py-1.5 text-[12px] font-black text-ink">
-          로그인하고 보관
+      <>
+        <button onClick={loginAndSave} className={btn}>
+          🗂 로그인하고 나의 데뷔 리스트에 담기
         </button>
-      </div>
+        <p className={`${note} text-white/60`}>Google로 로그인하면 이 결과를 다시 볼 수 있어요</p>
+      </>
+    );
+  if (state === "error")
+    return (
+      <>
+        <button onClick={save} className={btn}>
+          🗂 나의 데뷔 리스트에 다시 담기
+        </button>
+        <p className={`${note} text-pink`}>{msg}</p>
+      </>
+    );
+  if (state === "saved")
+    return (
+      <>
+        <Link href="/archive" className={btn}>
+          🗂 나의 데뷔 리스트 보기
+        </Link>
+        <p className={`${note} text-mint`}>✓ 나의 데뷔 리스트에 담았어요</p>
+      </>
     );
   return (
-    <div className={box}>
-      <span className="text-xl">{state === "saved" ? "✅" : state === "full" ? "📦" : state === "error" ? "⚠️" : "⏳"}</span>
-      <p className="flex-1 font-bold leading-snug">
-        {state === "saved" && `보관함에 저장했어요 (${cardCount}/${maxCards})`}
-        {state === "full" && `보관함이 가득 찼어요 (${maxCards}/${maxCards}). 카드를 정리하면 저장할 수 있어요`}
-        {state === "error" && msg}
-        {(state === "saving" || state === "idle") && "보관함에 저장하는 중…"}
-      </p>
-      {state === "error" ? (
-        <button onClick={save} className="shrink-0 rounded-full bg-white px-3 py-1.5 text-[12px] font-black text-ink">
-          다시 저장
-        </button>
-      ) : (
-        <Link href="/archive" className="shrink-0 rounded-full bg-white px-3 py-1.5 text-[12px] font-black text-ink">
-          {state === "full" ? "정리하기" : "보관함 보기"}
-        </Link>
-      )}
-    </div>
+    <button disabled className={btn}>
+      나의 데뷔 리스트에 담는 중…
+    </button>
   );
 }
 
@@ -377,7 +372,6 @@ export default function ResultView({
 
       <p className="glow-soft mt-5 break-keep text-center text-[15px] font-bold italic text-white/90">“{p.greeting}”</p>
       <NewsTicker items={p.headlines} />
-      {!archive && <ArchiveSaver result={result} name={name} />}
 
       <div className="mt-8 flex flex-col gap-9">
         {/* 프로필 */}
@@ -522,6 +516,7 @@ export default function ResultView({
         <button onClick={archive ? onSaveCard : onShare} disabled={busy} className="cta mt-4 w-full rounded-full py-3.5 font-display text-lg">
           {busy ? "카드 만드는 중…" : archive ? "이미지로 다운로드" : "결과 공유하기"}
         </button>
+        {!archive && <ArchiveSaver result={result} name={name} />}
         <div className="mt-3 grid grid-cols-3 gap-2">
           <button onClick={onSaveCard} disabled={busy} className="stage-btn rounded-full py-3 text-[13px] font-bold">
             🖼️ 카드 저장

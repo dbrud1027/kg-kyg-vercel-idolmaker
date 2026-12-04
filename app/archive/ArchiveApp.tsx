@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { isCancelled, useAuth } from "../_components/AuthProvider";
 import ResultView from "../_components/ResultView";
@@ -109,9 +108,11 @@ export default function ArchiveApp() {
   return (
     <div className="stage-bg is-long flex flex-1 flex-col">
       <div className="sticky top-0 z-10 flex items-center justify-between bg-gradient-to-b from-night/95 to-night/50 px-5 py-4 backdrop-blur-sm">
-        <Link href="/" className="text-sm font-bold">
+        {/* 전체 새로 고침으로 이동해요 (배포 직후 오래된 화면 조각 오류 방지) */}
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+        <a href="/" className="text-sm font-bold">
           ← 처음으로
-        </Link>
+        </a>
         <span className="glow font-display text-base">MY PHOTOCARDS</span>
         <span className="w-14 text-right text-sm font-bold">{cards ? `${cards.length}/${maxCards}` : ""}</span>
       </div>
@@ -138,19 +139,13 @@ export default function ArchiveApp() {
 
         {err && <p className="mt-4 text-center text-sm font-bold text-pink">{err}</p>}
 
-        {user && cards && cards.length === 0 && (
-          <div className="panel mt-10 p-6 text-center">
-            <p className="text-3xl">📭</p>
-            <p className="mt-3 font-bold">아직 보관한 포토카드가 없어요</p>
-            <Link href="/" className="cta mt-5 block rounded-full py-3 font-display text-lg">
-              데뷔하러 가기
-            </Link>
-          </div>
-        )}
-
-        {user && cards && cards.length > 0 && (
+        {user && cards && (
           <>
-            <p className="mt-2 text-center text-[12px] text-white/60">카드를 누르면 결과를 다시 볼 수 있어요 · 최대 {maxCards}장</p>
+            <p className="mt-2 text-center text-[12px] leading-relaxed text-white/60">
+              {cards.length ? "카드를 누르면 결과를 다시 볼 수 있어요" : "테스트를 하면 결과가 여기에 차곡차곡 모여요"}
+              <br />
+              최대 {maxCards}장 · 가득 차면 가장 오래된 카드부터 빠져요
+            </p>
             <ul className="mt-5 grid grid-cols-2 gap-3.5">
               {cards.map((c, i) => (
                 <li key={c.id} className="animate-pop" style={{ animationDelay: `${i * 0.04}s` }}>
@@ -181,6 +176,36 @@ export default function ArchiveApp() {
                   </button>
                 </li>
               ))}
+              {Array.from({ length: Math.max(0, maxCards - cards.length) }, (_, k) => {
+                const slot = cards.length + k + 1;
+                const first = k === 0;
+                const box = (
+                  <div
+                    className={`flex aspect-[2/3] flex-col items-center justify-center gap-1.5 rounded-[14px] border-2 border-dashed ${
+                      first ? "border-white/55 bg-white/[0.08]" : "border-white/20 bg-white/[0.03]"
+                    }`}
+                  >
+                    <span className={`font-display text-[26px] leading-none ${first ? "text-white/80" : "text-white/25"}`}>+</span>
+                    <span className={`text-[11px] font-bold ${first ? "text-white/75" : "text-white/25"}`}>
+                      {first ? "데뷔하러 가기" : `No.${String(slot).padStart(2, "0")}`}
+                    </span>
+                  </div>
+                );
+                return (
+                  <li key={`empty-${slot}`} aria-hidden={!first}>
+                    {first ? (
+                      // eslint-disable-next-line @next/next/no-html-link-for-pages -- 전체 새로 고침으로 이동
+                      <a href="/" className="block transition hover:-translate-y-1" aria-label="새 포토카드 만들러 가기">
+                        {box}
+                      </a>
+                    ) : (
+                      box
+                    )}
+                    <p className="mt-1.5 text-[11.5px] font-bold text-transparent select-none">.</p>
+                    <p className="text-[10.5px] text-transparent select-none">.</p>
+                  </li>
+                );
+              })}
             </ul>
           </>
         )}

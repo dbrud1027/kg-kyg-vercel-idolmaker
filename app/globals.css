@@ -134,6 +134,31 @@ body {
   box-shadow: none;
 }
 
+/* 나의 데뷔 리스트 버튼 (cta 와 같은 크기, 색만 살짝 다르게) */
+.list-btn {
+  color: #fff;
+  background: linear-gradient(90deg, #4e7bff 0%, #6f8cff 45%, #5fd3c0 100%);
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  box-shadow:
+    0 0 0 3px rgba(111, 140, 255, 0.3),
+    0 0 22px rgba(95, 211, 192, 0.45);
+  transition:
+    transform 0.12s ease,
+    filter 0.15s ease;
+}
+.list-btn:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+.list-btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+.list-btn:disabled {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.35);
+  color: rgba(255, 255, 255, 0.6);
+  box-shadow: none;
+}
+
 /* 결과 카드 패널 */
 .panel {
   background: var(--panel);

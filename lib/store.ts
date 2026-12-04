@@ -234,13 +234,19 @@ export async function addCard(uid: string, input: CardInput): Promise<{ id: stri
   const userRef = d.collection("users").doc(uid);
   const cardRef = cardsOf(uid).doc();
   return d.runTransaction(async (tx) => {
-    const count = (await tx.get(cardsOf(uid).select())).size;
-    if (count >= MAX_CARDS) throw Object.assign(new Error(`보관함은 최대 ${MAX_CARDS}장까지 저장할 수 있어요.`), { status: 409 });
+    // 오래된 순으로 읽어서, 10장이 넘치는 만큼 가장 오래된 카드부터 지워요
+    const existing = (await tx.get(cardsOf(uid).orderBy("createdAt", "asc").select("createdAt"))).docs;
+    const evict = existing.slice(0, Math.max(0, existing.length - (MAX_CARDS - 1)));
+    for (const old of evict) {
+      tx.delete(old.ref.collection("assets").doc("main"));
+      tx.delete(old.ref);
+    }
+    const count = existing.length - evict.length + 1;
     const { image, lightstick, moe, ...summary } = input;
     tx.set(cardRef, { ...summary, createdAt: Date.now() });
     tx.set(cardRef.collection("assets").doc("main"), { image, lightstick, moe });
-    tx.set(userRef, { cardCount: count + 1 }, { merge: true });
-    return { id: cardRef.id, count: count + 1 };
+    tx.set(userRef, { cardCount: count }, { merge: true });
+    return { id: cardRef.id, count };
   });
 }
 
