@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   CORE_VALUES,
   MAX_OPTIONS,
@@ -34,6 +34,11 @@ async function api<T>(url: string, init?: RequestInit): Promise<T> {
 export default function AdminApp() {
   const { loading, user, isAdmin, signIn, signOut, refresh } = useAuth();
   const [tab, setTab] = useState<Tab>("stats");
+  const [focusUid, setFocusUid] = useState<string | null>(null);
+  const openMember = (uid: string) => {
+    setFocusUid(uid);
+    setTab("members");
+  };
   const [store, setStore] = useState(true);
   const ready = !loading && !!user && isAdmin;
 
@@ -60,7 +65,10 @@ export default function AdminApp() {
               {(Object.keys(TAB_LABEL) as Tab[]).map((t) => (
                 <button
                   key={t}
-                  onClick={() => setTab(t)}
+                  onClick={() => {
+                    setFocusUid(null);
+                    setTab(t);
+                  }}
                   className={`rounded-full px-4 py-1.5 ${tab === t ? "bg-gradient-to-r from-pink to-violet" : "text-white/70 hover:text-white"}`}
                 >
                   {TAB_LABEL[t]}
@@ -89,9 +97,9 @@ export default function AdminApp() {
         {loading && <p className="text-center text-white/60">불러오는 중…</p>}
         {!loading && !user && <AdminLogin onLogin={signIn} />}
         {!loading && user && !isAdmin && <NotAdmin email={user.email ?? ""} onClaimed={refresh} onSwitch={signOut} />}
-        {ready && tab === "stats" && <Stats onUnauthorized={kicked} />}
+        {ready && tab === "stats" && <Stats onUnauthorized={kicked} onOpenMember={openMember} />}
         {ready && tab === "questions" && <QuestionsEditor onUnauthorized={kicked} />}
-        {ready && tab === "members" && <Members myEmail={user.email ?? ""} onUnauthorized={kicked} />}
+        {ready && tab === "members" && <Members key={focusUid ?? "all"} myEmail={user.email ?? ""} focusUid={focusUid} onUnauthorized={kicked} />}
       </main>
     </div>
   );
@@ -179,13 +187,15 @@ function labelOf(role: CoreRole, value: string) {
   return CORE_VALUES[role][value]?.label ?? value;
 }
 
-function Stats({ onUnauthorized }: { onUnauthorized: () => void }) {
-  const [rows, setRows] = useState<ResultRecord[] | null>(null);
+type StatRow = ResultRecord & { email?: string };
+
+function Stats({ onUnauthorized, onOpenMember }: { onUnauthorized: () => void; onOpenMember: (uid: string) => void }) {
+  const [rows, setRows] = useState<StatRow[] | null>(null);
   const [err, setErr] = useState("");
   const [q, setQ] = useState("");
 
   const load = useCallback(() => {
-    api<{ results: ResultRecord[] }>("/api/admin/stats")
+    api<{ results: StatRow[] }>("/api/admin/stats")
       .then((d) => {
         setErr("");
         setRows(d.results);
@@ -204,17 +214,19 @@ function Stats({ onUnauthorized }: { onUnauthorized: () => void }) {
   const filtered = useMemo(
     () =>
       (rows ?? []).filter(
-        (r) => !q || [r.name, r.actName, r.stageName, r.actNameEn].some((s) => s?.toLowerCase().includes(q.toLowerCase())),
+        (r) => !q || [r.name, r.actName, r.stageName, r.actNameEn, r.email].some((s) => s?.toLowerCase().includes(q.toLowerCase())),
       ),
     [rows, q],
   );
 
   function downloadCsv() {
-    const head = ["시간", "이름", "그룹/활동명", "멤버명", "포지션", "컨셉", "팬덤", "데뷔형태", "성격", "데뷔무대", "추가문항"];
+    const head = ["시간", "이름", "구분", "이메일", "그룹/활동명", "멤버명", "포지션", "컨셉", "팬덤", "데뷔형태", "성격", "데뷔무대", "추가문항"];
     const lines = (rows ?? []).map((r) =>
       [
         new Date(r.at).toLocaleString("ko-KR"),
         r.name,
+        r.loginType === "google" ? "회원" : "비회원",
+        r.email ?? "",
         r.actName,
         r.stageName,
         r.positionTitle,
@@ -297,7 +309,7 @@ function Stats({ onUnauthorized }: { onUnauthorized: () => void }) {
         {filtered.length === 0 ? (
           <p className="px-4 py-10 text-center text-sm text-white/50">아직 기록이 없어요.</p>
         ) : (
-          <div className="max-h-[560px] overflow-auto">
+          <div className="max-h-[560px] overflow-auto pb-6">
             <table className="w-full min-w-[760px] text-left text-sm">
               <thead className="sticky top-0 bg-[#141a5c] text-xs text-white/60">
                 <tr>
@@ -314,9 +326,22 @@ function Stats({ onUnauthorized }: { onUnauthorized: () => void }) {
                     <td className="whitespace-nowrap px-3 py-2 text-white/60">{new Date(r.at).toLocaleString("ko-KR", { dateStyle: "short", timeStyle: "short" })}</td>
                     <td className="px-3 py-2 font-bold">{r.name}</td>
                     <td className="px-3 py-2">
-                      <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${r.loginType === "google" ? "bg-mint/20 text-mint" : "bg-white/10 text-white/60"}`}>
-                        {r.loginType === "google" ? "회원" : "비회원"}
-                      </span>
+                      {r.loginType === "google" && r.uid ? (
+                        <button
+                          type="button"
+                          onClick={() => onOpenMember(r.uid!)}
+                          aria-label={`회원 ${r.email ?? ""} 보관함 보기`}
+                          className="group relative rounded-full bg-mint/20 px-2 py-0.5 text-[11px] font-bold text-mint hover:bg-mint/35"
+                        >
+                          회원
+                          <span className="pointer-events-none absolute left-full top-1/2 z-30 ml-2 hidden -translate-y-1/2 whitespace-nowrap rounded-lg border border-white/20 bg-[#141a5c] px-2.5 py-1.5 text-left text-[12px] font-bold text-white shadow-lg group-hover:block group-focus-visible:block">
+                            {r.email || "이메일 정보 없음"}
+                            <span className="mt-0.5 block text-[10.5px] font-normal text-white/60">클릭하면 보관함으로 이동</span>
+                          </span>
+                        </button>
+                      ) : (
+                        <span className="rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-bold text-white/60">비회원</span>
+                      )}
                     </td>
                     <td className="px-3 py-2">
                       <span className="font-bold">{r.actName}</span>
@@ -641,7 +666,7 @@ function QuestionCard({
 type Member = { uid: string; email: string; name: string; photoURL: string; createdAt: number; lastLoginAt: number; cardCount: number; isAdmin: boolean };
 type MemberCard = { id: string; createdAt: number; actName: string; stageName: string; positionTitle: string; thumb: string };
 
-function Members({ myEmail, onUnauthorized }: { myEmail: string; onUnauthorized: () => void }) {
+function Members({ myEmail, focusUid, onUnauthorized }: { myEmail: string; focusUid: string | null; onUnauthorized: () => void }) {
   const [users, setUsers] = useState<Member[] | null>(null);
   const [admins, setAdmins] = useState<string[]>([]);
   const [newAdmin, setNewAdmin] = useState("");
@@ -658,6 +683,24 @@ function Members({ myEmail, onUnauthorized }: { myEmail: string; onUnauthorized:
       .catch((e) => ((e as { status?: number }).status === 403 ? onUnauthorized() : setMsg({ ok: false, text: e.message })));
   }, [onUnauthorized]);
   useEffect(load, [load]);
+
+  // 통계에서 회원을 눌러 들어왔으면 그 회원의 보관함을 바로 열어요
+  const focused = useRef(false);
+  useEffect(() => {
+    if (!users || !focusUid || focused.current) return;
+    focused.current = true;
+    const u = users.find((x) => x.uid === focusUid);
+    if (!u) {
+      queueMicrotask(() => setMsg({ ok: false, text: "이 회원 정보를 찾지 못했어요. (탈퇴했거나 기록이 지워졌을 수 있어요)" }));
+      return;
+    }
+    queueMicrotask(() => void openUser(u));
+  }, [users, focusUid]);
+
+  const cardsRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (sel && focusUid === sel.uid) cardsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [sel, focusUid]);
 
   async function openUser(u: Member) {
     setSel(u);
@@ -789,8 +832,9 @@ function Members({ myEmail, onUnauthorized }: { myEmail: string; onUnauthorized:
       </section>
 
       {sel && (
-        <section className="panel p-4">
+        <section ref={cardsRef} className="panel scroll-mt-20 p-4">
           <h3 className="font-display text-lg">{sel.name || sel.email} 님의 보관함</h3>
+          <p className="mt-0.5 text-xs text-white/70">{sel.email}</p>
           <p className="mt-1 text-xs text-white/60">부적절한 이미지가 있으면 삭제할 수 있어요.</p>
           {!cards ? (
             <p className="mt-4 text-sm text-white/60">불러오는 중…</p>
