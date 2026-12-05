@@ -20,12 +20,17 @@ const TAB_LABEL: Record<Tab, string> = { stats: "통계", questions: "질문 관
 
 async function api<T>(url: string, init?: RequestInit): Promise<T> {
   const user = clientAuth().currentUser;
-  const token = user ? await user.getIdToken() : "";
-  const res = await fetch(url, {
-    cache: "no-store",
-    ...init,
-    headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}), ...init?.headers },
-  });
+  const send = async (forceRefresh: boolean) => {
+    const token = user ? await user.getIdToken(forceRefresh) : "";
+    return fetch(url, {
+      cache: "no-store",
+      ...init,
+      headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}), ...init?.headers },
+    });
+  };
+  // 기기 시계가 틀려 만료된 토큰이 나간 경우: 새 토큰으로 한 번만 다시 시도
+  let res = await send(false);
+  if (res.status === 401 && user) res = await send(true);
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw Object.assign(new Error(data.error || "요청에 실패했어요."), { status: res.status });
   return data as T;

@@ -29,10 +29,17 @@ export function useAuth() {
 }
 
 async function withToken(user: User | null, url: string, init?: RequestInit) {
-  const headers = new Headers(init?.headers);
-  if (!headers.has("Content-Type") && init?.body) headers.set("Content-Type", "application/json");
-  if (user) headers.set("Authorization", `Bearer ${await user.getIdToken()}`);
-  return fetch(url, { cache: "no-store", ...init, headers });
+  const send = async (forceRefresh: boolean) => {
+    const headers = new Headers(init?.headers);
+    if (!headers.has("Content-Type") && init?.body) headers.set("Content-Type", "application/json");
+    if (user) headers.set("Authorization", `Bearer ${await user.getIdToken(forceRefresh)}`);
+    return fetch(url, { cache: "no-store", ...init, headers });
+  };
+  const res = await send(false);
+  // 기기 시계가 틀리면 브라우저가 이미 만료된 토큰을 "아직 유효"하다고 보고 보낼 수 있어요.
+  // 서버가 401 을 주면 토큰을 새로 받아서 한 번만 다시 시도해요.
+  if (res.status === 401 && user) return send(true);
+  return res;
 }
 
 export default function AuthProvider({ children }: { children: React.ReactNode }) {
