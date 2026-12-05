@@ -15,7 +15,10 @@
         ".env.*.local",
         ".claude",
         "firestore.rules",
-        "hosting-public"
+        "hosting-public",
+        ".og-tmp",
+        "assets",
+        "scripts"
       ]
     }
   ],

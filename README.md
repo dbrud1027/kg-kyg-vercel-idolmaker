@@ -32,6 +32,8 @@
 
 ## 공유하기
 
+- **링크 공유 썸네일(OG 이미지)**: `app/opengraph-image.jpg`, `app/twitter-image.jpg` (1200×630). 배경은 GPT 이미지로 생성(`assets/og/og-background.png`)하고, 로고·문구를 가운데 630×630 안에 모아서 가로형·1:1 썸네일 모두에서 잘리지 않아요. 문구를 바꾸려면 `assets/og/og-template.html` 수정 후 `node scripts/make-og.mjs`.
+
 - **결과 공유하기**: 결과를 9:16 카드 이미지(PNG)로 그려서 모바일 공유 시트로 공유 (지원 안 되면 문구 복사)
 - **카드 저장 / 링크 복사 / X 공유**
 

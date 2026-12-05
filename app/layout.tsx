@@ -16,14 +16,29 @@ const body = Noto_Sans_KR({
   display: "swap",
 });
 
+const SITE_URL = "https://kg-kyg-deploy.web.app";
+const SHARE_TITLE = "아이돌 메이커 🎤 내가 아이돌로 데뷔한다면?";
+const SHARE_DESC = "사진 1장 + 질문 5개로 만드는 나의 K-pop 데뷔 프로필! 그룹명·포지션·입덕 포인트와 무대 사진까지 확인해 보세요.";
+
+// 공유 썸네일: app/opengraph-image.jpg · app/twitter-image.jpg (scripts/make-og.mjs 로 생성) 를 Next 가 자동으로 연결해요
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: "아이돌 메이커 | 내가 아이돌로 데뷔한다면?",
   description: "사진 한 장과 질문 5개로, 나만의 K-pop 아이돌 데뷔 프로필과 무대 사진을 만들어 보세요!",
+  applicationName: "아이돌 메이커",
+  alternates: { canonical: "/" },
   openGraph: {
-    title: "아이돌 메이커 🎤",
-    description: "내가 아이돌로 데뷔한다면? 그룹명·포지션·입덕 포인트까지, 나의 데뷔 프로필을 확인해 보세요!",
+    title: SHARE_TITLE,
+    description: SHARE_DESC,
+    url: "/",
+    siteName: "아이돌 메이커",
     type: "website",
     locale: "ko_KR",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: SHARE_TITLE,
+    description: SHARE_DESC,
   },
 };
 

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@700;900&display=block" rel="stylesheet" />
+<style>
+  /* 공유 썸네일 1200x630. 가운데 600x600 안에 핵심(로고·제목)을 모두 넣어서
+     1:1로 잘려도(가운데 630x630) 깨지지 않게 해요. */
+  html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; }
+  body {
+    position: relative;
+    background: #e9dcff url("og-background.png") center 48% / cover no-repeat;
+    font-family: "Noto Sans KR", sans-serif;
+  }
+  .safe {
+    position: absolute; left: 300px; top: 15px; width: 600px; height: 600px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  /* 로고 뒤 은은한 보라 후광: 밝은 배경에서도 로고가 묻히지 않게 */
+  .halo {
+    position: absolute; left: 50%; top: 50%; width: 560px; height: 420px; transform: translate(-50%, -52%);
+    background: radial-gradient(ellipse at center, rgba(120, 70, 230, 0.32) 0%, rgba(120, 70, 230, 0.12) 45%, transparent 72%);
+    filter: blur(6px);
+  }
+  .pill {
+    position: relative;
+    font-family: "Black Han Sans", sans-serif; font-size: 34px; letter-spacing: 0.5px; color: #fff;
+    padding: 10px 30px 12px; border-radius: 999px; border: 3px solid #fff;
+    background: linear-gradient(90deg, #ff7ac8 0%, #9b6cff 55%, #4e7bff 100%);
+    box-shadow: 0 0 0 4px rgba(155, 108, 255, 0.28), 0 8px 22px rgba(90, 40, 180, 0.35);
+  }
+  .logo {
+    position: relative; width: 470px; margin-top: 10px;
+    filter: drop-shadow(0 8px 16px rgba(55, 20, 140, 0.55)) drop-shadow(0 0 2px rgba(55, 20, 140, 0.6));
+  }
+  .sub {
+    position: relative; margin-top: 8px;
+    font-weight: 900; font-size: 25px; color: #3a1c8c;
+    padding: 9px 24px; border-radius: 999px;
+    background: rgba(255, 255, 255, 0.82); border: 2px solid rgba(155, 108, 255, 0.45);
+    box-shadow: 0 6px 18px rgba(90, 40, 180, 0.22);
+  }
+</style>
+</head>
+<body>
+  <div class="safe">
+    <div class="halo"></div>
+    <div class="pill">내가 아이돌로 데뷔한다면?</div>
+    <img class="logo" src="../../public/title-logo.png" alt="" />
+    <div class="sub">사진 1장 + 질문 5개로 만드는 나의 데뷔 프로필</div>
+  </div>
+</body>
+</html>

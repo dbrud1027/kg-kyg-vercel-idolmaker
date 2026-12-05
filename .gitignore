@@ -50,3 +50,6 @@ next-env.d.ts
 # Firebase CLI 캐시
 .firebase/
 firebase-debug.log
+
+# OG 썸네일 생성 임시 폴더
+/.og-tmp/
