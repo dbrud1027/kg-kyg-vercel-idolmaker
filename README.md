@@ -55,7 +55,6 @@
 | `ADMIN_PASSWORD` | 관리자 페이지 사용 시 | 관리자 비밀번호 |
 | `GOOGLE_APPLICATION_CREDENTIALS` | 로컬 개발 시 | Firestore 용 서비스 계정 키 파일 경로 (App Hosting 에서는 필요 없음) |
 | `OPENAI_IMAGE_MODEL` / `OPENAI_IMAGE_QUALITY` / `OPENAI_TEXT_MODEL` | | 기본값 `gpt-image-2.5-sunburst` / `medium` / `gpt-5.4-mini` |
-| `RATE_LIMIT_PER_HOUR` | | IP당 시간당 생성 횟수 (기본 5) |
 | `MOCK_DEBUT` | | 로컬에서 `1`이면 API 호출 없이 샘플 결과 |
 
 ## 데이터베이스

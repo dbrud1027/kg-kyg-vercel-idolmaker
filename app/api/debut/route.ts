@@ -8,7 +8,6 @@ import {
   UserFacingError,
 } from "@/lib/openai";
 import { resolveAnswers } from "@/lib/quiz";
-import { checkRateLimit } from "@/lib/rateLimit";
 import { getUser, type AuthUser } from "@/lib/serverAuth";
 import { getQuestions, recordResult } from "@/lib/store";
 import type { IdolProfile } from "@/lib/profile";
@@ -52,10 +51,6 @@ export async function POST(req: Request) {
         solo: answers.debut.id === "solo",
       });
     }
-
-    const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
-    if (!checkRateLimit(ip))
-      throw new UserFacingError("오늘 데뷔 신청이 너무 많았어요! 조금 쉬었다가 다시 해 주세요 🎤", 429);
 
     const input = { name, photo, answers };
     const profile = await generateProfile(input);

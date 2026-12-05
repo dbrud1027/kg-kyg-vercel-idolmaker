@@ -23,5 +23,3 @@ env:
     value: medium
   - variable: OPENAI_TEXT_MODEL
     value: gpt-5.4-mini
-  - variable: RATE_LIMIT_PER_HOUR
-    value: "5"
